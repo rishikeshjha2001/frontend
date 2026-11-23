@@ -489,6 +489,75 @@ export default function AdminSectionsPage() {
               <FolderPlus className="w-4 h-4" /> Add Category
             </button>
 
+            {/* Quick 1-Click Theme / Package Presets */}
+            <div className="flex items-center gap-1.5 bg-zinc-900 border border-purple-500/30 p-1 rounded-xl">
+              <button
+                onClick={() => {
+                  setEditingFilter(null);
+                  setFilterForm({
+                    title: 'Royal Wedding Themes & Mandap Packages',
+                    subtitle: 'Royal palace mandaps, varmala stages, shehnai & destination decor',
+                    tag: 'WEDDING',
+                    category: 'Weddings',
+                    route: '/explore?celebration=WEDDING',
+                    keywords: 'wedding, mandap, decor, banquet, palace, varmala, royal, sangeet',
+                    filterType: 'THEME',
+                    icon: 'Sparkles',
+                    order: advanceFilters.length,
+                  });
+                  setIsFilterModalOpen(true);
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/40 text-purple-300 text-[11px] font-bold transition flex items-center gap-1"
+                title="Add Wedding Theme"
+              >
+                💍 + Wedding Theme
+              </button>
+
+              <button
+                onClick={() => {
+                  setEditingFilter(null);
+                  setFilterForm({
+                    title: 'Neon Birthday Party & Balloon Themes',
+                    subtitle: 'Customized LED neon backdrops, balloon arches, magic shows & DJ sound',
+                    tag: 'BIRTHDAY',
+                    category: 'Birthdays',
+                    route: '/explore?celebration=BIRTHDAY',
+                    keywords: 'birthday, cake, balloon, dj, party, neon, glow, kids, magic',
+                    filterType: 'THEME',
+                    icon: 'Cake',
+                    order: advanceFilters.length,
+                  });
+                  setIsFilterModalOpen(true);
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-pink-600/20 hover:bg-pink-600/40 text-pink-300 text-[11px] font-bold transition flex items-center gap-1"
+                title="Add Birthday Theme"
+              >
+                🎂 + Birthday Theme
+              </button>
+
+              <button
+                onClick={() => {
+                  setEditingFilter(null);
+                  setFilterForm({
+                    title: 'All-In-One Grand Celebration Package',
+                    subtitle: 'AC Venue + Pure Ghee Catering Feast + DJ Sound + 4K Cinema',
+                    tag: 'PACKAGE',
+                    category: 'All-In-One Packages',
+                    route: '/explore?celebration=PACKAGE',
+                    keywords: 'package, all-in-one, combo, full service, venue, catering, dj, photo',
+                    filterType: 'PACKAGE',
+                    icon: 'Gift',
+                    order: advanceFilters.length,
+                  });
+                  setIsFilterModalOpen(true);
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 text-[11px] font-bold transition flex items-center gap-1"
+                title="Add Celebration Package"
+              >
+                🎁 + Package
+              </button>
+            </div>
+
             <button
               onClick={loadData}
               className="p-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-xl border border-zinc-700/60 transition cursor-pointer"
@@ -535,6 +604,18 @@ export default function AdminSectionsPage() {
           >
             <Ticket className="w-4 h-4" />
             Customer Bookings & Passes ({bookings.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab('filters')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+              activeTab === 'filters'
+                ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            Celebration Themes & Filters ({advanceFilters.length})
           </button>
         </div>
       </div>

@@ -342,6 +342,14 @@ export default function LandingPage() {
                     <p className="text-sm text-slate-600 mt-1 max-w-2xl">{sec.subtitle}</p>
                   )}
                 </div>
+
+                <Link
+                  href={`/explore?category=${encodeURIComponent(sec.title)}`}
+                  className="flex items-center gap-1.5 text-rose-600 font-bold text-sm hover:text-rose-700 transition-colors shrink-0 group self-start md:self-end"
+                >
+                  <span>View all {sec.title}</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </Link>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -537,14 +545,15 @@ export default function LandingPage() {
             { name: "Birthday Celebrations", icon: Sparkles, color: "bg-amber-100 text-amber-600", border: "border-amber-200", href: "/birthdays" },
             { name: "Engagements & Roka", icon: HeartHandshake, color: "bg-emerald-100 text-emerald-600", border: "border-emerald-200", href: "/engagements" },
             { name: "LokSafari Expeditions", icon: Compass, color: "bg-teal-100 text-teal-600", border: "border-teal-200", href: "/loksafari", badge: "ECO-TOUR" },
-            { name: "Premium Catering", icon: Utensils, color: "bg-orange-100 text-orange-600", border: "border-orange-200", href: "/search?q=catering" },
-            { name: "DJ & Sound", icon: Music, color: "bg-indigo-100 text-indigo-600", border: "border-indigo-200", href: "/search?q=dj" },
-            { name: "Photography", icon: Camera, color: "bg-blue-100 text-blue-600", border: "border-blue-200", href: "/search?q=photographer" },
-            { name: "Theme Decorators", icon: Sparkles, color: "bg-pink-100 text-pink-600", border: "border-pink-200", href: "/search?q=decorator" },
-            { name: "Pandit & Puja Setup", icon: Sparkles, color: "bg-amber-100 text-amber-700", border: "border-amber-200", href: "/search?q=pandit" },
-            { name: "Bridal Makeup", icon: Heart, color: "bg-fuchsia-100 text-fuchsia-600", border: "border-fuchsia-200", href: "/search?q=makeup" },
+            { name: "Restros & Cafes", icon: Utensils, color: "bg-rose-100 text-rose-600", border: "border-rose-200", href: "/explore?category=Restaurants%20%26%20Restro", badge: "HOT" },
+            { name: "Premium Catering", icon: Utensils, color: "bg-orange-100 text-orange-600", border: "border-orange-200", href: "/explore?category=Catering" },
+            { name: "DJ & Sound", icon: Music, color: "bg-indigo-100 text-indigo-600", border: "border-indigo-200", href: "/explore?category=DJ%20%26%20Sound" },
+            { name: "Photography", icon: Camera, color: "bg-blue-100 text-blue-600", border: "border-blue-200", href: "/explore?category=Photography" },
+            { name: "Theme Decorators", icon: Sparkles, color: "bg-pink-100 text-pink-600", border: "border-pink-200", href: "/explore?category=Decorators" },
+            { name: "Pandit & Puja Setup", icon: Sparkles, color: "bg-amber-100 text-amber-700", border: "border-amber-200", href: "/explore?category=Pandit" },
+            { name: "Bridal Makeup", icon: Heart, color: "bg-fuchsia-100 text-fuchsia-600", border: "border-fuchsia-200", href: "/explore?category=Bridal%20Makeup" },
           ].map((service, idx) => (
-            <Link href={service.href || `/search?category=${encodeURIComponent(service.name)}`} key={idx}>
+            <Link href={service.href || `/explore?category=${encodeURIComponent(service.name)}`} key={idx}>
               <div className={`p-6 rounded-3xl border ${service.border} hover:shadow-xl transition-all duration-300 hover:-translate-y-1.5 bg-white flex flex-col items-center text-center cursor-pointer group relative overflow-hidden`}>
                 {service.badge && (
                   <div className="absolute top-0 right-0 bg-rose-600 text-white text-[10px] font-black px-3 py-1 rounded-bl-xl shadow-sm tracking-wider">
@@ -562,7 +571,7 @@ export default function LandingPage() {
         </div>
         
         <div className="text-center mt-12">
-          <Link href="/search">
+          <Link href="/explore">
             <button className="bg-slate-900 hover:bg-slate-800 text-white px-8 py-4 rounded-full font-bold text-lg shadow-xl transition-all hover:scale-105">
               View All Services
             </button>

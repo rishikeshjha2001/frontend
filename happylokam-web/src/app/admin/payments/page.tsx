@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { CreditCard, History, X, Search, RefreshCw, User, Phone, Mail, Calendar, ShieldCheck } from 'lucide-react';
+import { CreditCard, History, X, Search, RefreshCw, User, Phone, Mail, Calendar, ShieldCheck, Trash2, CheckCircle2, Clock, RotateCcw } from 'lucide-react';
 import { authFetch } from '@/lib/auth-fetch';
 
 interface PaymentEvent {
@@ -27,11 +27,32 @@ interface Payment {
   events?: PaymentEvent[];
 }
 
+interface PaymentStats {
+  totalRevenue: number;
+  totalSuccessfulRevenue: number;
+  successfulCount: number;
+  refundedCount: number;
+  totalRefundedAmount: number;
+  createdCount: number;
+  totalTransactions: number;
+}
+
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [stats, setStats] = useState<PaymentStats>({
+    totalRevenue: 0,
+    totalSuccessfulRevenue: 0,
+    successfulCount: 0,
+    refundedCount: 0,
+    totalRefundedAmount: 0,
+    createdCount: 0,
+    totalTransactions: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'CAPTURED' | 'CREATED' | 'REFUNDED'>('ALL');
+  const [isResetting, setIsResetting] = useState(false);
 
   const fetchPayments = async () => {
     try {
@@ -39,7 +60,32 @@ export default function PaymentsPage() {
       const res = await authFetch('/api/v1/admin/payments');
       if (res.ok) {
         const data = await res.json();
-        setPayments(data.payments || data.data || data || []);
+        const paymentList: Payment[] = data.payments || data.data || [];
+        setPayments(paymentList);
+
+        if (data.stats) {
+          setStats(data.stats);
+        } else {
+          // In-memory fallback computation
+          const isSuccess = (st: string) => {
+            const s = String(st || '').toUpperCase();
+            return s === 'CAPTURED' || s === 'SUCCESS' || s === 'PAID';
+          };
+          const succ = paymentList.filter(p => isSuccess(p.status));
+          const ref = paymentList.filter(p => String(p.status).toUpperCase() === 'REFUNDED');
+          const crt = paymentList.filter(p => String(p.status).toUpperCase() === 'CREATED' || String(p.status).toUpperCase() === 'PENDING');
+          const succRev = succ.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+          const refAmt = ref.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+          setStats({
+            totalRevenue: succRev,
+            totalSuccessfulRevenue: succRev,
+            successfulCount: succ.length,
+            refundedCount: ref.length,
+            totalRefundedAmount: refAmt,
+            createdCount: crt.length,
+            totalTransactions: paymentList.length,
+          });
+        }
       } else {
         toast.error('Failed to fetch payments');
       }
@@ -70,7 +116,40 @@ export default function PaymentsPage() {
     }
   };
 
+  const handleResetCreated = async () => {
+    if (!window.confirm('Are you sure you want to reset & prune all incomplete CREATED / abandoned orders?')) return;
+    try {
+      setIsResetting(true);
+      const res = await authFetch('/api/v1/admin/payments/reset-created', {
+        method: 'POST',
+      });
+      if (res.ok) {
+        const d = await res.json();
+        toast.success(d.message || 'Abandoned orders reset successfully');
+        fetchPayments();
+      } else {
+        toast.error('Failed to reset abandoned orders');
+      }
+    } catch {
+      toast.error('Error resetting orders');
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
   const filteredPayments = payments.filter((p) => {
+    // Status filter
+    if (statusFilter === 'CAPTURED') {
+      const s = String(p.status || '').toUpperCase();
+      if (s !== 'CAPTURED' && s !== 'SUCCESS' && s !== 'PAID') return false;
+    } else if (statusFilter === 'CREATED') {
+      const s = String(p.status || '').toUpperCase();
+      if (s !== 'CREATED' && s !== 'PENDING') return false;
+    } else if (statusFilter === 'REFUNDED') {
+      if (String(p.status || '').toUpperCase() !== 'REFUNDED') return false;
+    }
+
+    // Search filter
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return (
@@ -91,7 +170,7 @@ export default function PaymentsPage() {
             Payment & Gateway Transactions
           </h1>
           <p className="text-gray-400 mt-1">
-            Real-time Razorpay settlements, admission tickets, and celebration booking transactions with customer details.
+            Real-time Razorpay settlements, admission tickets, and celebration booking transactions with verified customer details.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -112,7 +191,90 @@ export default function PaymentsPage() {
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
+          <button
+            onClick={handleResetCreated}
+            disabled={isResetting || stats.createdCount === 0}
+            className="flex items-center gap-2 px-4 py-2 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 hover:bg-rose-500/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium"
+            title="Prune abandoned CREATED checkout orders"
+          >
+            <Trash2 className="w-4 h-4" />
+            Reset Incomplete ({stats.createdCount})
+          </button>
         </div>
+      </div>
+
+      {/* KPI Stats Cards - SUCCESSFUL REVENUE ONLY */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-black/40 border border-emerald-500/20 rounded-2xl p-5 backdrop-blur-xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl" />
+          <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4" /> Successful Revenue
+          </div>
+          <div className="text-2xl font-black text-white mt-2">
+            ₹{stats.totalSuccessfulRevenue?.toLocaleString('en-IN') || 0}
+          </div>
+          <div className="text-xs text-emerald-400/80 mt-1">
+            Paid & captured transactions only
+          </div>
+        </div>
+
+        <div className="bg-black/40 border border-white/10 rounded-2xl p-5 backdrop-blur-xl">
+          <div className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-rose-400" /> Completed Orders
+          </div>
+          <div className="text-2xl font-black text-white mt-2">
+            {stats.successfulCount}
+          </div>
+          <div className="text-xs text-gray-400 mt-1">
+            Verified bookings & passes
+          </div>
+        </div>
+
+        <div className="bg-black/40 border border-white/10 rounded-2xl p-5 backdrop-blur-xl">
+          <div className="text-xs font-bold uppercase tracking-wider text-orange-400 flex items-center gap-1.5">
+            <RotateCcw className="w-4 h-4" /> Refunded Orders
+          </div>
+          <div className="text-2xl font-black text-white mt-2">
+            {stats.refundedCount}
+          </div>
+          <div className="text-xs text-orange-400/80 mt-1">
+            ₹{stats.totalRefundedAmount?.toLocaleString('en-IN') || 0} refunded
+          </div>
+        </div>
+
+        <div className="bg-black/40 border border-white/10 rounded-2xl p-5 backdrop-blur-xl">
+          <div className="text-xs font-bold uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
+            <Clock className="w-4 h-4" /> Incomplete / Draft
+          </div>
+          <div className="text-2xl font-black text-white mt-2">
+            {stats.createdCount}
+          </div>
+          <div className="text-xs text-blue-400/80 mt-1">
+            Abandoned checkout sessions
+          </div>
+        </div>
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="flex gap-2 border-b border-white/10 pb-3">
+        {[
+          { id: 'ALL', label: `All (${payments.length})` },
+          { id: 'CAPTURED', label: `Successful (${stats.successfulCount})` },
+          { id: 'CREATED', label: `Draft / Created (${stats.createdCount})` },
+          { id: 'REFUNDED', label: `Refunded (${stats.refundedCount})` }
+        ].map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setStatusFilter(tab.id as any)}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              statusFilter === tab.id
+                ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20'
+                : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       <div className="bg-black/40 border border-white/10 rounded-2xl overflow-hidden backdrop-blur-xl">

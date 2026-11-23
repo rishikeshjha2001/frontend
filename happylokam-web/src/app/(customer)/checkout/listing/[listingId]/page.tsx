@@ -51,6 +51,22 @@ export default function CheckoutPage({ params }: { params: { listingId: string }
   const discountAmount = appliedReferral ? 100 : 0;
   const total = Math.max(1, basePrice + platformFee + taxAmount - discountAmount);
 
+  const rawCat = (listing?.category || '').toUpperCase();
+  const isPhoto = rawCat.includes('PHOTO') || rawCat.includes('VIDEO') || rawCat.includes('CINEMA');
+  const isDJ = rawCat.includes('DJ') || rawCat.includes('SOUND') || rawCat.includes('MUSIC');
+  const isDecor = rawCat.includes('DECOR') || rawCat.includes('STAGE') || rawCat.includes('FLOWER');
+  const isMakeup = rawCat.includes('MAKEUP') || rawCat.includes('MEHNDI') || rawCat.includes('BEAUTY');
+  const isPandit = rawCat.includes('PRIEST') || rawCat.includes('PANDIT') || rawCat.includes('PUJA') || rawCat.includes('VEDIC');
+  const isCatering = rawCat.includes('CATERING') || rawCat.includes('FOOD');
+
+  const categoryLabel = isPhoto ? 'Photography & Media Package' :
+    isDJ ? 'DJ, Sound & Lights Setup' :
+    isDecor ? 'Stage Decoration Setup' :
+    isMakeup ? 'Bridal & Family Makeup Package' :
+    isPandit ? 'Vedic Puja & Ceremony' :
+    isCatering ? 'Catering Service' :
+    'Celebration Venue Reservation';
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -259,7 +275,14 @@ export default function CheckoutPage({ params }: { params: { listingId: string }
                 value={formData.specialRequests}
                 onChange={handleChange}
                 className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-rose-500 outline-none"
-                placeholder="Seating arrangements, dietary notes, decorations..."
+                placeholder={
+                  isPhoto ? "Specify shoot locations, couple names, preferred moments to capture..." :
+                  isDJ ? "Favorite music genres, couple entry track, or sound constraints..." :
+                  isDecor ? "Theme color preference, couple neon names, stage dimensions..." :
+                  isMakeup ? "Bridal look preferences, muhurat timings, doorstep address..." :
+                  isPandit ? "Specific gotra, family tradition, or preferred puja rituals..." :
+                  "Seating arrangements, dietary notes, decorations..."
+                }
               />
             </div>
           </form>
@@ -320,7 +343,7 @@ export default function CheckoutPage({ params }: { params: { listingId: string }
             
             <div className="space-y-3 text-sm text-gray-600">
               <div className="flex justify-between">
-                <span>Base Venue/Service Price</span>
+                <span>{categoryLabel}</span>
                 <span className="font-semibold text-gray-900">₹{basePrice.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between">

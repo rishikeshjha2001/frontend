@@ -21,6 +21,7 @@ import {
   Utensils,
   Gift,
 } from 'lucide-react';
+import { resolvePhotoUri } from '@/utils/photo';
 
 interface ItemDetail {
   id: string;
@@ -34,10 +35,24 @@ interface ItemDetail {
   price: number;
   priceUnit: string;
   pricePerPlate?: number;
+  pricePerPlateVeg?: number;
+  pricePerPlateNonVeg?: number;
   baseHallPrice?: number;
   pricePerGuest?: number;
   minGuests?: number;
   maxGuests?: number;
+  packages?: Array<{
+    id?: string;
+    name: string;
+    price: number;
+    guests?: number;
+    description?: string;
+    inclusions?: string[];
+  }>;
+  supportedCelebrations?: string[];
+  celebrationPricing?: Record<string, any>;
+  addOnServices?: any[];
+  customServices?: any[];
   blackoutDates?: string[];
   advanceNoticeHours?: number;
   autoAccept?: boolean;
@@ -73,11 +88,16 @@ export default function ItemDetailPage() {
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(1);
-  const [guestCount, setGuestCount] = useState<number>(150);
+  const [guestCount, setGuestCount] = useState<number>(100);
   const [platesCount, setPlatesCount] = useState<number>(100);
   const [bookingDays, setBookingDays] = useState<number>(1);
-  const [customPlatesEnabled, setCustomPlatesEnabled] = useState<boolean>(false);
+  const [customPlatesEnabled, setCustomPlatesEnabled] = useState<boolean>(true);
   const [isLiked, setIsLiked] = useState<boolean>(false);
+  const [selectedCelebration, setSelectedCelebration] = useState<string>('WEDDING');
+  const [selectedPackageIndex, setSelectedPackageIndex] = useState<number | null>(null);
+  const [menuType, setMenuType] = useState<'VEG' | 'NON_VEG'>('VEG');
+  const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const [paymentMode, setPaymentMode] = useState<'TOKEN' | 'FULL'>('TOKEN');
 
   // Booking Modal
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
@@ -97,14 +117,36 @@ export default function ItemDetailPage() {
         const res = await fetch(`${apiUrl}/sections/items/${id}`);
         const data = await res.json();
         if (data.success && data.data) {
-          setItem(data.data);
+          const fetchedItem = data.data;
+          if (typeof fetchedItem.packages === 'string') {
+            try { fetchedItem.packages = JSON.parse(fetchedItem.packages); } catch {}
+          }
+          if (typeof fetchedItem.celebrationPricing === 'string') {
+            try { fetchedItem.celebrationPricing = JSON.parse(fetchedItem.celebrationPricing); } catch {}
+          }
+          if (typeof fetchedItem.addOnServices === 'string') {
+            try { fetchedItem.addOnServices = JSON.parse(fetchedItem.addOnServices); } catch {}
+          }
+          setItem(fetchedItem);
+
+          const hasVeg = Boolean((fetchedItem.pricePerPlateVeg && Number(fetchedItem.pricePerPlateVeg) > 0) || (fetchedItem.pricePerPlate && Number(fetchedItem.pricePerPlate) > 0));
+          const hasNonVeg = Boolean(fetchedItem.pricePerPlateNonVeg && Number(fetchedItem.pricePerPlateNonVeg) > 0);
+          if (!hasVeg && hasNonVeg) {
+            setMenuType('NON_VEG');
+          } else {
+            setMenuType('VEG');
+          }
+
           const qGuests = searchParams?.get('guests');
           if (qGuests && parseInt(qGuests, 10) > 0) {
             setGuestCount(parseInt(qGuests, 10));
-          } else if (data.data.minGuests) {
-            setGuestCount(Math.max(Number(data.data.minGuests), 10));
-          } else if (data.data.capacity) {
-            setGuestCount(Math.min(data.data.capacity, 200));
+          } else if (fetchedItem.capacity) {
+            setGuestCount(Math.min(fetchedItem.capacity, 100));
+          } else if (fetchedItem.minGuests) {
+            setGuestCount(Math.max(Number(fetchedItem.minGuests), 10));
+          }
+          if (fetchedItem.supportedCelebrations && Array.isArray(fetchedItem.supportedCelebrations) && fetchedItem.supportedCelebrations.length > 0) {
+            setSelectedCelebration(fetchedItem.supportedCelebrations[0]);
           }
           const qPlates = searchParams?.get('plates');
           if (qPlates && parseInt(qPlates, 10) > 0) {
@@ -195,7 +237,7 @@ export default function ItemDetailPage() {
           const orderRes = await fetch(`${apiUrl}/payments/create-order`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ amount: grandTotal }),
+            body: JSON.stringify({ amount: payableNow }),
           });
           const orderData = await orderRes.json();
           if (orderData?.success && orderData?.data?.id) {
@@ -208,10 +250,10 @@ export default function ItemDetailPage() {
         // 3. Open Razorpay Checkout Modal
         const options = {
           key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_SjBHhCXWmZhVK6',
-          amount: Math.round(grandTotal * 100),
+          amount: Math.round(payableNow * 100),
           currency: 'INR',
           name: 'happylokam Celebrations',
-          description: `${item?.title || 'Celebration Booking'} (${isTicket ? 'Digital Ticket' : 'Reservation'})`,
+          description: `${item?.title || 'Celebration Booking'} (${paymentMode === 'TOKEN' && isEligibleForToken ? '20% Date Lock Token' : 'Full Payment'})`,
           image: 'https://happylokam.com/favicon.png',
           order_id: orderId.startsWith('order_') && orderId.length > 15 ? orderId : undefined,
           prefill: {
@@ -222,6 +264,11 @@ export default function ItemDetailPage() {
           theme: { color: '#e11d48' },
           handler: async function (response: any) {
             try {
+              const selectedAddonObjects = allAddons.filter((a) => selectedAddons.includes(a.id));
+              const addonsNote = selectedAddonObjects.length > 0 ? ` • Add-ons: ${selectedAddonObjects.map((a) => a.name).join(', ')}` : '';
+              const paymentNote = paymentMode === 'TOKEN' && isEligibleForToken
+                ? ` • 20% Date Lock Token Paid: ₹${payableNow.toLocaleString('en-IN')} (Balance Due at Event: ₹${balanceDueAtEvent.toLocaleString('en-IN')})`
+                : ` • 100% Full Payment Paid`;
               // 4. Save Confirmed Booking with Razorpay Payment ID
               const res = await fetch(`${apiUrl}/sections/items/${id}/book`, {
                 method: 'POST',
@@ -230,19 +277,29 @@ export default function ItemDetailPage() {
                   bookingDate: selectedDate,
                   quantity: isTicket ? quantity : 1,
                   guestCount: guestCount || 1,
-                  platesCount: hasPerPlate ? platesCount : 0,
+                  platesCount: hasPerPlate ? guestCount : 0,
+                  vegPlatesCount: (hasPerPlate && menuType === 'VEG') ? guestCount : 0,
+                  nonVegPlatesCount: (hasPerPlate && menuType === 'NON_VEG') ? guestCount : 0,
+                  pricePerPlateVeg: vegPlateRate,
+                  pricePerPlateNonVeg: nonVegPlateRate,
                   bookingDays: bookingDays || 1,
                   customSubtotal: grandTotal,
                   pricePerPlate: plateRate,
                   userName: userName.trim(),
                   userPhone: userPhone.trim(),
                   userEmail: userEmail.trim() || undefined,
+                  celebrationType: selectedCelebration,
+                  menuType,
+                  selectedPackage: selectedPackage ? { name: selectedPackage.name, price: selectedPackage.price, guests: selectedPackage.guests } : undefined,
+                  selectedAddOns: selectedAddonObjects,
                   notes: isTicket
                     ? `Digital Ticket Pass via Web Portal`
-                    : `Celebration Booking (${bookingDays} Day(s)${hasPerPlate ? ` • ${platesCount} Plates` : ` • ${guestCount} Guests`}) via Web Portal`,
+                    : selectedPackage
+                    ? `Curated Package: ${selectedPackage.name} (₹${selectedPackage.price}${selectedPackage.guests ? ` • up to ${selectedPackage.guests} Guests` : ''}${addonsNote})${paymentNote} via Web Portal`
+                    : `Celebration: ${selectedCelebration} (${bookingDays} Day(s)${hasPerPlate ? ` • ${guestCount} ${menuType} Plates` : ` • ${guestCount} Guests`}${addonsNote})${paymentNote} via Web Portal`,
                   paymentId: response.razorpay_payment_id,
                   paymentStatus: 'PAID',
-                  totalAmount: grandTotal,
+                  totalAmount: payableNow,
                 }),
               });
 
@@ -289,6 +346,8 @@ export default function ItemDetailPage() {
       }
 
       // If amount is 0 (free pass or 100% discount)
+      const selectedAddonObjects = allAddons.filter((a) => selectedAddons.includes(a.id));
+      const addonsNote = selectedAddonObjects.length > 0 ? ` • Add-ons: ${selectedAddonObjects.map((a) => a.name).join(', ')}` : '';
       const res = await fetch(`${apiUrl}/sections/items/${id}/book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -296,16 +355,26 @@ export default function ItemDetailPage() {
           bookingDate: selectedDate,
           quantity: isTicket ? quantity : 1,
           guestCount: guestCount || 1,
-          platesCount: hasPerPlate ? platesCount : 0,
+          platesCount: hasPerPlate ? guestCount : 0,
+          vegPlatesCount: (hasPerPlate && menuType === 'VEG') ? guestCount : 0,
+          nonVegPlatesCount: (hasPerPlate && menuType === 'NON_VEG') ? guestCount : 0,
+          pricePerPlateVeg: vegPlateRate,
+          pricePerPlateNonVeg: nonVegPlateRate,
           bookingDays: bookingDays || 1,
           customSubtotal: 0,
           pricePerPlate: plateRate,
           userName: userName.trim(),
           userPhone: userPhone.trim(),
           userEmail: userEmail.trim() || undefined,
+          celebrationType: selectedCelebration,
+          menuType,
+          selectedPackage: selectedPackage ? { name: selectedPackage.name, price: selectedPackage.price, guests: selectedPackage.guests } : undefined,
+          selectedAddOns: selectedAddonObjects,
           notes: isTicket
             ? `Digital Ticket Pass via Web Portal`
-            : `Celebration Booking (${bookingDays} Day(s)${hasPerPlate ? ` • ${platesCount} Plates` : ` • ${guestCount} Guests`}) via Web Portal`,
+            : selectedPackage
+            ? `Curated Package: ${selectedPackage.name} (₹${selectedPackage.price}${selectedPackage.guests ? ` • up to ${selectedPackage.guests} Guests` : ''}${addonsNote}) via Web Portal`
+            : `Celebration: ${selectedCelebration} (${bookingDays} Day(s)${hasPerPlate ? ` • ${guestCount} ${menuType} Plates` : ` • ${guestCount} Guests`}${addonsNote}) via Web Portal`,
         }),
       });
 
@@ -356,30 +425,74 @@ export default function ItemDetailPage() {
   const isPerPerson = (item.priceUnit && (item.priceUnit.toLowerCase().includes('plate') || item.priceUnit.toLowerCase().includes('person'))) ||
     (item.category && (item.category.toLowerCase().includes('cater') || item.category.toLowerCase().includes('buffet')));
 
-  const hasDefaultPerPlate = Boolean(item.pricePerPlate && Number(item.pricePerPlate) > 0) || Boolean(isPerPerson);
+  // Dynamic Celebration overrides
+  const activeCelebOverride = item.celebrationPricing?.[selectedCelebration];
+
+  // Strictly check what the partner configured (NO fake/default rates)
+  const hasConfiguredVeg = Boolean(
+    (item.pricePerPlateVeg && Number(item.pricePerPlateVeg) > 0) ||
+    (item.pricePerPlate && Number(item.pricePerPlate) > 0) ||
+    (activeCelebOverride?.pricePerPlateVeg && Number(activeCelebOverride.pricePerPlateVeg) > 0) ||
+    (isPerPerson && item.price > 0)
+  );
+
+  const hasConfiguredNonVeg = Boolean(
+    (item.pricePerPlateNonVeg && Number(item.pricePerPlateNonVeg) > 0) ||
+    (activeCelebOverride?.pricePerPlateNonVeg && Number(activeCelebOverride.pricePerPlateNonVeg) > 0)
+  );
+
+  const hasDefaultPerPlate = hasConfiguredVeg || hasConfiguredNonVeg || Boolean(isPerPerson);
   const hasPerPlate = hasDefaultPerPlate || customPlatesEnabled;
   const hasPerGuest = Boolean(item.pricePerGuest && Number(item.pricePerGuest) > 0);
   const hasBaseHall = Boolean(item.baseHallPrice && Number(item.baseHallPrice) > 0);
 
-  const plateRate = item.pricePerPlate ? Number(item.pricePerPlate) : (isPerPerson ? item.price : 550);
-  const guestRate = item.pricePerGuest ? Number(item.pricePerGuest) : 0;
-  const hallRate = item.baseHallPrice ? Number(item.baseHallPrice) : (!hasDefaultPerPlate && !hasPerGuest && !isPerPerson ? item.price : 0);
+  const vegPlateRate = (activeCelebOverride?.pricePerPlateVeg !== undefined && Number(activeCelebOverride.pricePerPlateVeg) > 0)
+    ? Number(activeCelebOverride.pricePerPlateVeg)
+    : (item.pricePerPlateVeg ? Number(item.pricePerPlateVeg) : (item.pricePerPlate ? Number(item.pricePerPlate) : (isPerPerson ? item.price : 0)));
 
-  const minGuestsAllowed = item.minGuests ? Number(item.minGuests) : 10;
+  const nonVegPlateRate = (activeCelebOverride?.pricePerPlateNonVeg !== undefined && Number(activeCelebOverride.pricePerPlateNonVeg) > 0)
+    ? Number(activeCelebOverride.pricePerPlateNonVeg)
+    : (item.pricePerPlateNonVeg ? Number(item.pricePerPlateNonVeg) : 0);
+
+  const hallRate = (activeCelebOverride?.baseHallPrice !== undefined && Number(activeCelebOverride.baseHallPrice) > 0)
+    ? Number(activeCelebOverride.baseHallPrice)
+    : (item.baseHallPrice ? Number(item.baseHallPrice) : (!hasDefaultPerPlate && !hasPerGuest && !isPerPerson ? item.price : 0));
+
+  const plateRate = menuType === 'NON_VEG' ? (nonVegPlateRate > 0 ? nonVegPlateRate : vegPlateRate) : (vegPlateRate > 0 ? vegPlateRate : nonVegPlateRate);
+  const guestRate = item.pricePerGuest ? Number(item.pricePerGuest) : 0;
+
+  // No minimum guest barrier on users
+  const minGuestsAllowed = 1;
   const maxGuestsAllowed = item.maxGuests ? Number(item.maxGuests) : (item.capacity || 1000);
+
+  const allAddons = [
+    ...(item.addOnServices && Array.isArray(item.addOnServices) ? item.addOnServices : []),
+    ...(item.customServices && Array.isArray(item.customServices) ? item.customServices : []),
+  ];
+
+  const partnerPackages = item.packages && Array.isArray(item.packages) ? item.packages : [];
+  const selectedPackage = (selectedPackageIndex !== null && partnerPackages[selectedPackageIndex])
+    ? partnerPackages[selectedPackageIndex]
+    : null;
+
+  const addOnsSubtotal = allAddons
+    .filter((a) => selectedAddons.includes(a.id))
+    .reduce((sum, a) => sum + (Number(a.price) || 0), 0);
 
   // Subtotal calculation
   const hallSubtotal = hallRate * bookingDays;
-  const platesSubtotal = hasPerPlate ? plateRate * platesCount : 0;
+  const platesSubtotal = hasPerPlate ? plateRate * guestCount : 0;
   const guestSubtotal = hasPerGuest ? guestRate * guestCount : 0;
 
-  const calculatedBase = isTicket
-    ? item.price * quantity
-    : (hasPerPlate || hasPerGuest || hasBaseHall
-        ? hallSubtotal + platesSubtotal + guestSubtotal
-        : (isPerPerson
-            ? item.price * guestCount * bookingDays
-            : item.price * bookingDays));
+  const calculatedBase = selectedPackage
+    ? Number(selectedPackage.price) + addOnsSubtotal
+    : (isTicket
+      ? item.price * quantity
+      : (hasPerPlate || hasPerGuest || hasBaseHall
+          ? hallSubtotal + platesSubtotal + guestSubtotal + addOnsSubtotal
+          : (isPerPerson
+              ? item.price * guestCount * bookingDays + addOnsSubtotal
+              : item.price * bookingDays + addOnsSubtotal)));
 
   // Razorpay 2% Commission + 18% GST on that 2% Commission
   const razorpayCommission = Math.round(calculatedBase * 0.02 * 100) / 100;
@@ -388,6 +501,12 @@ export default function ItemDetailPage() {
 
   // Final Net Payable
   const grandTotal = Math.round((calculatedBase + razorpayTotalFee) * 100) / 100;
+
+  // Advance Token (20% to lock date) vs Full Payment
+  const isEligibleForToken = !isTicket && grandTotal > 1500;
+  const advanceTokenAmount = isEligibleForToken ? Math.max(500, Math.round(grandTotal * 0.20)) : grandTotal;
+  const balanceDueAtEvent = Math.max(0, grandTotal - advanceTokenAmount);
+  const payableNow = (paymentMode === 'TOKEN' && isEligibleForToken) ? advanceTokenAmount : grandTotal;
 
   const capacityNum = item.capacity || item.totalSlots || 100;
   const remainingSlots = Math.max(0, capacityNum - item.bookedSlots);
@@ -470,7 +589,7 @@ export default function ItemDetailPage() {
             {/* Image Hero Card */}
             <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-[#0c1222] shadow-2xl">
               <div className="h-[320px] sm:h-[420px] md:h-[480px] w-full relative">
-                <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                <img src={resolvePhotoUri(item.image)} alt={item.title} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#070b14] via-black/20 to-transparent" />
 
                 {/* Small Red Corner Tag */}
@@ -625,6 +744,37 @@ export default function ItemDetailPage() {
                 </div>
                 <div className="text-[11px] text-emerald-400 font-bold mt-1">★ 10% instant checkout discount applied</div>
               </div>
+
+              {/* Celebration Type Selection */}
+              {!isTicket && (
+                <div>
+                  <label className="text-xs font-bold text-slate-300 block mb-2 flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-rose-400" />
+                      <span>Select Celebration Type</span>
+                    </div>
+                  </label>
+                  <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-1">
+                    {(item.supportedCelebrations && item.supportedCelebrations.length > 0
+                      ? item.supportedCelebrations
+                      : ['WEDDING', 'BIRTHDAY', 'HALDI_SANGEET', 'ANNIVERSARY', 'OFFICE_EVENTS', 'COCKTAIL_PARTY', 'BACHELOR_PARTY', 'KITTY_PARTY']
+                    ).map((celeb) => (
+                      <button
+                        key={celeb}
+                        type="button"
+                        onClick={() => setSelectedCelebration(celeb)}
+                        className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition border ${
+                          selectedCelebration === celeb
+                            ? 'bg-rose-600 border-rose-500 text-white shadow-md'
+                            : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+                        }`}
+                      >
+                        {celeb.replace(/_/g, ' ')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* 1. Date Selection */}
               <div>
@@ -795,19 +945,49 @@ export default function ItemDetailPage() {
                     </div>
                   </div>
 
-                  {/* Expected Guests */}
-                  <div>
-                    <label className="text-xs font-bold text-slate-300 block mb-2 flex items-center justify-between">
-                      <span>Expected Guests</span>
-                      <span className="text-[11px] text-slate-400 font-mono">Allowed: {minGuestsAllowed} - {maxGuestsAllowed}</span>
+                  {/* Expected Guests with Interactive Slider & Quick Chips */}
+                  <div className="space-y-2.5">
+                    <label className="text-xs font-bold text-slate-300 block flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <Users className="w-3.5 h-3.5 text-rose-400" />
+                        <span>Expected Guests</span>
+                      </div>
+                      <span className="text-[11px] text-emerald-400 font-medium">Up to {maxGuestsAllowed} guests</span>
                     </label>
+
+                    {/* Quick guest count chips */}
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                      {[25, 50, 100, 150, 250, 500].filter(n => n <= maxGuestsAllowed).map((cnt) => (
+                        <button
+                          key={cnt}
+                          type="button"
+                          onClick={() => setGuestCount(cnt)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold font-mono transition border ${
+                            guestCount === cnt
+                              ? 'bg-rose-600 border-rose-500 text-white'
+                              : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {cnt}
+                        </button>
+                      ))}
+                    </div>
+
                     <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/10">
-                      <span className="text-xs text-slate-300 font-medium">Guest Attendance</span>
-                      <div className="flex items-center gap-2">
+                      <input
+                        type="range"
+                        min={minGuestsAllowed}
+                        max={Math.min(maxGuestsAllowed, 1000)}
+                        step={5}
+                        value={guestCount}
+                        onChange={(e) => setGuestCount(parseInt(e.target.value, 10) || 1)}
+                        className="w-full mr-4 accent-rose-500 cursor-pointer"
+                      />
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setGuestCount((g) => Math.max(minGuestsAllowed, g - 25))}
-                          className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold"
+                          onClick={() => setGuestCount((g) => Math.max(minGuestsAllowed, g - 10))}
+                          className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-xs"
                         >
                           -
                         </button>
@@ -820,12 +1000,12 @@ export default function ItemDetailPage() {
                             const val = parseInt(e.target.value, 10);
                             if (!isNaN(val)) setGuestCount(Math.min(maxGuestsAllowed, Math.max(minGuestsAllowed, val)));
                           }}
-                          className="w-16 text-center bg-black/40 border border-white/10 rounded-lg py-1 text-sm font-mono font-bold text-white focus:outline-none focus:border-rose-500"
+                          className="w-14 text-center bg-black/40 border border-white/10 rounded-lg py-1 text-xs font-mono font-bold text-white focus:outline-none focus:border-rose-500"
                         />
                         <button
                           type="button"
-                          onClick={() => setGuestCount((g) => Math.min(maxGuestsAllowed, g + 25))}
-                          className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold"
+                          onClick={() => setGuestCount((g) => Math.min(maxGuestsAllowed, g + 10))}
+                          className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-xs"
                         >
                           +
                         </button>
@@ -833,57 +1013,162 @@ export default function ItemDetailPage() {
                     </div>
                   </div>
 
-                  {/* Custom Plates Addition */}
-                  <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
-                    <div
-                      onClick={() => setCustomPlatesEnabled(!customPlatesEnabled)}
-                      className="flex items-center justify-between cursor-pointer select-none"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Utensils className="w-4 h-4 text-rose-400" />
-                        <div>
-                          <div className="text-xs font-bold text-white">Include Catering / Food Plates</div>
-                          <div className="text-[11px] text-slate-400">Rate: ₹{plateRate}/plate (veg & non-veg options)</div>
-                        </div>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={hasPerPlate}
-                        onChange={() => setCustomPlatesEnabled(!customPlatesEnabled)}
-                        className="w-4 h-4 accent-rose-600 rounded cursor-pointer"
-                      />
-                    </div>
-
-                    {hasPerPlate && (
-                      <div className="pt-2 border-t border-white/5 flex items-center justify-between">
-                        <span className="text-xs text-slate-300 font-medium">Plates Count:</span>
+                  {/* Curated Partner Packages */}
+                  {partnerPackages.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2.5">
+                      <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setPlatesCount((p) => Math.max(10, p - 25))}
-                            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold"
-                          >
-                            -
-                          </button>
-                          <input
-                            type="number"
-                            min={1}
-                            max={10000}
-                            value={platesCount}
-                            onChange={(e) => setPlatesCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                            className="w-16 text-center bg-black/40 border border-white/10 rounded-lg py-1 text-sm font-mono font-bold text-white focus:outline-none focus:border-rose-500"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setPlatesCount((p) => p + 25)}
-                            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold"
-                          >
-                            +
-                          </button>
+                          <Gift className="w-4 h-4 text-rose-400" />
+                          <div className="text-xs font-bold text-white">Curated Packages</div>
+                        </div>
+                        <span className="text-[10px] text-slate-400">{partnerPackages.length} Available</span>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPackageIndex(null)}
+                          className={`w-full p-2.5 rounded-xl border text-left text-xs transition flex items-center justify-between ${
+                            selectedPackageIndex === null
+                              ? 'bg-rose-500/20 border-rose-500 text-white shadow-md'
+                              : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          <div>
+                            <div className="font-bold text-white">Custom Hall + Catering</div>
+                            <div className="text-[10px] text-slate-400">Custom guest plate & duration calculation</div>
+                          </div>
+                          <span className="text-xs font-bold text-rose-400">Base Calculation</span>
+                        </button>
+
+                        {partnerPackages.map((pkg, idx) => {
+                          const isSelected = selectedPackageIndex === idx;
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => {
+                                setSelectedPackageIndex(isSelected ? null : idx);
+                                if (pkg.guests) setGuestCount(pkg.guests);
+                              }}
+                              className={`w-full p-2.5 rounded-xl border text-left text-xs transition flex items-center justify-between ${
+                                isSelected
+                                  ? 'bg-rose-500/20 border-rose-500 text-white shadow-md'
+                                  : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                              }`}
+                            >
+                              <div>
+                                <div className="font-bold text-white">{pkg.name}</div>
+                                {pkg.guests ? (
+                                  <div className="text-[10px] text-rose-400">Includes up to {pkg.guests} Guests</div>
+                                ) : null}
+                                {pkg.description ? (
+                                  <div className="text-[10px] text-slate-400">{pkg.description}</div>
+                                ) : null}
+                              </div>
+                              <span className="text-sm font-bold font-mono text-white">₹{Number(pkg.price).toLocaleString('en-IN')}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Food Preference (Veg / Non-Veg) - only if partner configured plate rates and no fixed package active */}
+                  {selectedPackageIndex === null && (hasConfiguredVeg || hasConfiguredNonVeg) && (
+                    <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Utensils className="w-4 h-4 text-rose-400" />
+                          <div>
+                            <div className="text-xs font-bold text-white">Food & Catering Menu</div>
+                            <div className="text-[11px] text-slate-400">100% Partner-decided plate rates</div>
+                          </div>
                         </div>
                       </div>
-                    )}
-                  </div>
+
+                      <div className={`grid ${hasConfiguredVeg && hasConfiguredNonVeg ? 'grid-cols-2' : 'grid-cols-1'} gap-2 pt-1`}>
+                        {hasConfiguredVeg && (
+                          <button
+                            type="button"
+                            onClick={() => setMenuType('VEG')}
+                            className={`p-2.5 rounded-xl border text-left text-xs transition ${
+                              menuType === 'VEG'
+                                ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
+                                : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                              <span>Pure Veg</span>
+                            </div>
+                            <div className="text-sm font-bold text-white mt-1">₹{vegPlateRate}<span className="text-[10px] text-slate-400 font-normal"> /plate</span></div>
+                          </button>
+                        )}
+
+                        {hasConfiguredNonVeg && (
+                          <button
+                            type="button"
+                            onClick={() => setMenuType('NON_VEG')}
+                            className={`p-2.5 rounded-xl border text-left text-xs transition ${
+                              menuType === 'NON_VEG'
+                                ? 'bg-rose-500/20 border-rose-500 text-rose-300 font-bold'
+                                : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-rose-500" />
+                              <span>Non-Veg</span>
+                            </div>
+                            <div className="text-sm font-bold text-white mt-1">₹{nonVegPlateRate}<span className="text-[10px] text-slate-400 font-normal"> /plate</span></div>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Optional Add-On Services */}
+                  {allAddons.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2.5">
+                      <div className="text-xs font-bold text-white flex items-center justify-between">
+                        <span>Extra Add-On Services</span>
+                        <span className="text-[10px] text-slate-400">Optional</span>
+                      </div>
+                      <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                        {allAddons.map((addon) => {
+                          const isSelected = selectedAddons.includes(addon.id);
+                          return (
+                            <label
+                              key={addon.id}
+                              className={`flex items-center justify-between p-2 rounded-xl border text-xs cursor-pointer transition ${
+                                isSelected
+                                  ? 'bg-rose-500/10 border-rose-500 text-white'
+                                  : 'bg-white/5 border-white/5 text-slate-300 hover:bg-white/10'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={() => {
+                                    setSelectedAddons((prev) =>
+                                      isSelected ? prev.filter((id) => id !== addon.id) : [...prev, addon.id]
+                                    );
+                                  }}
+                                  className="w-3.5 h-3.5 rounded accent-rose-600"
+                                />
+                                <div>
+                                  <div className="font-semibold">{addon.name}</div>
+                                  {addon.description && <div className="text-[10px] text-slate-400">{addon.description}</div>}
+                                </div>
+                              </div>
+                              <span className="font-bold font-mono text-rose-400">+₹{Number(addon.price).toLocaleString('en-IN')}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -894,31 +1179,47 @@ export default function ItemDetailPage() {
                   <span>Transparent Price Breakdown</span>
                 </div>
 
-                {hasBaseHall && (
+                {selectedPackage ? (
                   <div className="flex justify-between">
-                    <span>Venue / Hall Base ({bookingDays} Day{bookingDays > 1 ? 's' : ''})</span>
-                    <span className="font-mono text-white">₹{hallSubtotal.toLocaleString('en-IN')}</span>
+                    <span className="font-bold text-rose-300">🎁 Curated Package: {selectedPackage.name}{selectedPackage.guests ? ` (up to ${selectedPackage.guests} guests)` : ''}</span>
+                    <span className="font-mono text-white">₹{Number(selectedPackage.price).toLocaleString('en-IN')}</span>
                   </div>
+                ) : (
+                  <>
+                    {hasBaseHall && (
+                      <div className="flex justify-between">
+                        <span>Venue / Space Rental ({bookingDays} Day{bookingDays > 1 ? 's' : ''})</span>
+                        <span className="font-mono text-white">₹{hallSubtotal.toLocaleString('en-IN')}</span>
+                      </div>
+                    )}
+
+                    {hasPerPlate && (
+                      <div className="flex justify-between">
+                        <span>Catering ({guestCount} × ₹{plateRate} {menuType === 'NON_VEG' ? 'Non-Veg' : 'Pure Veg'})</span>
+                        <span className="font-mono text-white">₹{platesSubtotal.toLocaleString('en-IN')}</span>
+                      </div>
+                    )}
+
+                    {hasPerGuest && (
+                      <div className="flex justify-between">
+                        <span>Guest Attendance ({guestCount} × ₹{guestRate})</span>
+                        <span className="font-mono text-white">₹{guestSubtotal.toLocaleString('en-IN')}</span>
+                      </div>
+                    )}
+
+                    {!hasBaseHall && !hasPerPlate && !hasPerGuest && (
+                      <div className="flex justify-between">
+                        <span>Package Base Rate</span>
+                        <span className="font-mono text-white">₹{calculatedBase.toLocaleString('en-IN')}</span>
+                      </div>
+                    )}
+                  </>
                 )}
 
-                {hasPerPlate && (
-                  <div className="flex justify-between">
-                    <span>Catering Plates ({platesCount} × ₹{plateRate})</span>
-                    <span className="font-mono text-white">₹{platesSubtotal.toLocaleString('en-IN')}</span>
-                  </div>
-                )}
-
-                {hasPerGuest && (
-                  <div className="flex justify-between">
-                    <span>Guest Attendance ({guestCount} × ₹{guestRate})</span>
-                    <span className="font-mono text-white">₹{guestSubtotal.toLocaleString('en-IN')}</span>
-                  </div>
-                )}
-
-                {!hasBaseHall && !hasPerPlate && !hasPerGuest && (
-                  <div className="flex justify-between">
-                    <span>Package Base Rate</span>
-                    <span className="font-mono text-white">₹{calculatedBase.toLocaleString('en-IN')}</span>
+                {addOnsSubtotal > 0 && (
+                  <div className="flex justify-between text-rose-300">
+                    <span>Selected Add-Ons ({selectedAddons.length})</span>
+                    <span className="font-mono text-white">₹{addOnsSubtotal.toLocaleString('en-IN')}</span>
                   </div>
                 )}
 
@@ -931,20 +1232,89 @@ export default function ItemDetailPage() {
                   <span className="font-mono">₹{razorpayGst.toFixed(2)}</span>
                 </div>
 
+                {/* Payment Options: 20% Token Deposit vs Full */}
+                {isEligibleForToken && (
+                  <div className="pt-2 border-t border-white/10 space-y-2">
+                    <div className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center justify-between">
+                      <span>Choose Payment Mode</span>
+                      <span className="text-emerald-400 font-normal">🛡️ Safe Escrow</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMode('TOKEN')}
+                        className={`p-2.5 rounded-xl border text-left transition ${
+                          paymentMode === 'TOKEN'
+                            ? 'bg-rose-500/20 border-rose-500 text-white shadow-md'
+                            : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-white">20% Token</span>
+                          <span className="text-[9px] bg-rose-600 text-white font-black px-1.5 py-0.5 rounded-full">POPULAR</span>
+                        </div>
+                        <div className="text-sm font-black text-rose-400 mt-1 font-mono">₹{advanceTokenAmount.toLocaleString('en-IN')}</div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">Pay balance at event</div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMode('FULL')}
+                        className={`p-2.5 rounded-xl border text-left transition ${
+                          paymentMode === 'FULL'
+                            ? 'bg-emerald-500/20 border-emerald-500 text-white shadow-md'
+                            : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        <div className="text-[11px] font-bold text-white">100% Full</div>
+                        <div className="text-sm font-black text-emerald-400 mt-1 font-mono">₹{grandTotal.toLocaleString('en-IN')}</div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">Complete payment</div>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="border-t border-white/10 pt-2 flex justify-between font-bold text-white text-sm">
-                  <span>Total Payable</span>
-                  <span className="text-emerald-400 font-mono text-base">₹{grandTotal.toLocaleString('en-IN')}</span>
+                  <span>{paymentMode === 'TOKEN' && isEligibleForToken ? 'Payable Now (Token)' : 'Total Payable'}</span>
+                  <span className="text-emerald-400 font-mono text-base">₹{payableNow.toLocaleString('en-IN')}</span>
                 </div>
+                {paymentMode === 'TOKEN' && isEligibleForToken && (
+                  <div className="flex justify-between text-[11px] text-slate-400">
+                    <span>Remaining Balance Due at Event</span>
+                    <span className="font-mono text-white font-bold">₹{balanceDueAtEvent.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
               </div>
 
-              {/* Action Button */}
-              <button
-                onClick={() => setIsBookingModalOpen(true)}
-                className="w-full py-3.5 bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white font-bold rounded-2xl shadow-xl shadow-rose-600/30 flex items-center justify-center gap-2 transition"
-              >
-                <span>{isTicket ? 'Book Digital Pass Now' : 'Reserve Experience Now'}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
+              {/* Action Buttons: Book Now + Direct WhatsApp */}
+              <div className="space-y-2">
+                <button
+                  onClick={() => setIsBookingModalOpen(true)}
+                  className="w-full py-3.5 bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white font-bold rounded-2xl shadow-xl shadow-rose-600/30 flex items-center justify-center gap-2 transition"
+                >
+                  <span>
+                    {isTicket
+                      ? 'Book Digital Pass Now'
+                      : (paymentMode === 'TOKEN' && isEligibleForToken
+                          ? `Lock Date for ₹${payableNow.toLocaleString('en-IN')} →`
+                          : `Reserve Experience (₹${payableNow.toLocaleString('en-IN')}) →`)}
+                  </span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+
+                <a
+                  href={`https://wa.me/918969255561?text=${encodeURIComponent(
+                    `Hi happylokam! I am interested in booking "${item.title}" (${item.location || 'Patna'}) for ${selectedCelebration} on ${selectedDate} for ~${guestCount} guests. Can you please confirm availability and specifics?`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full py-2.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-bold rounded-2xl border border-emerald-500/30 flex items-center justify-center gap-2 transition text-xs"
+                >
+                  <MessageCircle className="w-4 h-4 text-emerald-400" />
+                  <span>Ask Partner on WhatsApp First</span>
+                </a>
+              </div>
 
               <div className="pt-2 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -974,6 +1344,13 @@ export default function ItemDetailPage() {
                       <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">Venue Check-In OTP</div>
                       <div className="text-2xl font-black text-emerald-300 tracking-widest mt-0.5">{bookingConfirmed.checkInOtp}</div>
                       <div className="text-[10px] text-emerald-400/80 font-sans mt-0.5">Share with venue manager on arrival</div>
+                    </div>
+                  )}
+                  {bookingConfirmed.completionOtp && (
+                    <div className="mt-2 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center">
+                      <div className="text-[10px] text-rose-400 font-bold uppercase tracking-wider">Celebration Completion OTP</div>
+                      <div className="text-2xl font-black text-rose-300 tracking-widest mt-0.5">{bookingConfirmed.completionOtp}</div>
+                      <div className="text-[10px] text-rose-300/80 font-sans mt-0.5">Share with partner only when the event successfully concludes</div>
                     </div>
                   )}
                   <div className="text-xs text-slate-300 mt-2 font-sans font-medium">{bookingConfirmed.userName} • {bookingConfirmed.bookingDate}</div>

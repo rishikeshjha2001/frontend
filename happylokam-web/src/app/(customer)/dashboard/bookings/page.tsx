@@ -103,6 +103,16 @@ export default function BookingsPage() {
                         <p className="font-bold text-lg">{booking.ticketsCount}</p>
                       </div>
                     </div>
+
+                    {booking.completionOtp && (
+                      <div className="mt-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-between">
+                        <div>
+                          <div className="text-[10px] text-rose-400 font-bold uppercase tracking-wider">Celebration Completion OTP</div>
+                          <div className="text-[11px] text-zinc-400">Share with partner only when the celebration concludes</div>
+                        </div>
+                        <div className="text-xl font-black font-mono text-rose-300 tracking-widest">{booking.completionOtp}</div>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))
@@ -143,6 +153,16 @@ export default function BookingsPage() {
                         <p className="font-bold text-lg">₹{booking.totalAmount}</p>
                       </div>
                     </div>
+
+                    {booking.completionOtp && (
+                      <div className="mt-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-between">
+                        <div>
+                          <div className="text-[10px] text-rose-400 font-bold uppercase tracking-wider">Celebration Completion OTP</div>
+                          <div className="text-[11px] text-zinc-400">Share with partner only when the celebration concludes</div>
+                        </div>
+                        <div className="text-xl font-black font-mono text-rose-300 tracking-widest">{booking.completionOtp}</div>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))

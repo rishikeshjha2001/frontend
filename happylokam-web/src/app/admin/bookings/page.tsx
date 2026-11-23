@@ -680,6 +680,61 @@ export default function AdminBookingsPage() {
                   </div>
                 </div>
 
+                {/* User Customized Choices & Requirements Block */}
+                <div className="bg-zinc-900/60 rounded-2xl p-5 border border-white/5 space-y-3">
+                  <span className="text-xs text-purple-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4" /> User Customization & Event Selections
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                    <div className="bg-black/30 p-3 rounded-xl border border-white/5">
+                      <p className="text-[10px] text-zinc-500 font-bold uppercase">Celebration Occasion</p>
+                      <p className="text-sm font-bold text-purple-300 mt-0.5">
+                        {selectedBooking.celebrationType ? selectedBooking.celebrationType.replace(/_/g, ' ') : 'Celebration Service'}
+                      </p>
+                    </div>
+                    <div className="bg-black/30 p-3 rounded-xl border border-white/5">
+                      <p className="text-[10px] text-zinc-500 font-bold uppercase">Guest Attendance</p>
+                      <p className="text-sm font-bold text-white mt-0.5">
+                        {selectedBooking.guestCount || selectedBooking.ticketsCount || 1} Guests
+                      </p>
+                      <span className="text-[10px] text-zinc-400">{selectedBooking.bookingDays || 1} Day Duration</span>
+                    </div>
+                    <div className="bg-black/30 p-3 rounded-xl border border-white/5">
+                      <p className="text-[10px] text-zinc-500 font-bold uppercase">Completion OTP</p>
+                      <p className="text-sm font-mono font-black text-amber-400 mt-0.5">
+                        {selectedBooking.completionOtp || 'Verified'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Catering Plates Breakdown */}
+                  {((selectedBooking.vegPlatesCount && selectedBooking.vegPlatesCount > 0) || (selectedBooking.nonVegPlatesCount && selectedBooking.nonVegPlatesCount > 0)) && (
+                    <div className="bg-black/30 p-3.5 rounded-xl border border-white/5 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-emerald-400">🟢 Pure Veg: {selectedBooking.vegPlatesCount || 0} Plates</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-rose-400">🔴 Non-Veg: {selectedBooking.nonVegPlatesCount || 0} Plates</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* User Selected Add-on Services */}
+                  {selectedBooking.selectedAddOns && Array.isArray(selectedBooking.selectedAddOns) && selectedBooking.selectedAddOns.length > 0 && (
+                    <div>
+                      <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block mb-2">Extra Add-On Services Chosen by User:</span>
+                      <div className="space-y-1.5">
+                        {selectedBooking.selectedAddOns.map((addon: any, idx: number) => (
+                          <div key={idx} className="flex justify-between items-center bg-black/40 px-3 py-2 rounded-lg border border-white/5 text-xs">
+                            <span className="text-zinc-200 font-medium">✨ {addon.name}</span>
+                            <span className="text-emerald-400 font-bold font-mono">₹{(addon.price || 0).toLocaleString('en-IN')}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {/* Financial & Payment Gateway Details */}
                 <div className="bg-gradient-to-br from-zinc-900/90 to-zinc-950 p-5 rounded-2xl border border-emerald-500/20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div className="space-y-1">

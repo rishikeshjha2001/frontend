@@ -84,6 +84,25 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
       hasBridalRoom: true,
       outsideCateringAllowed: false,
     },
+    cateringCuisines: ['North Indian', 'South Indian', 'Mughlai', 'Live Chaat', 'Desserts'] as string[],
+    photoTeamSize: '2 Photographers + 1 Cinematographer + 1 Drone Pilot',
+    photoDeliveryWeeks: '3 Weeks',
+    photoAlbumPages: '40 Sheets (80 Pages)',
+    photoHas4kTeaser: true,
+    photoHasDrone: true,
+    djSoundTier: 'Grand Banquet Setup (Dual Tops + Dual Subs)',
+    djIncludedHours: '4 Hours',
+    djColdPyroPrice: '4000',
+    djDryIcePrice: '5000',
+    decorFloralType: 'Fresh Exotic Flowers',
+    decorStageDimensions: '24 ft × 12 ft Stage Backdrop',
+    decorHasNeonSign: true,
+    makeupTechnique: 'HD Bridal Makeup',
+    makeupFamilyRate: '2500',
+    makeupDoorstep: true,
+    panditCeremonies: ['Vivah Sanskar (Wedding)', 'Satyanarayan Katha', 'Griha Pravesh'] as string[],
+    panditHawanKitPrice: '2500',
+    panditHawanKitIncluded: true,
   });
 
   useEffect(() => {
@@ -96,6 +115,7 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
         const data = json.data || json;
 
         if (data) {
+          const ap = data.amenitiesPolicy || {};
           setFormData({
             name: data.name || data.title || '',
             category: data.category || 'VENUE',
@@ -119,15 +139,34 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
               OFFICE_EVENTS: { baseHallPrice: '20000', pricePerPlateVeg: '750', pricePerPlateNonVeg: '1050' },
             },
             amenities: {
-              twoWheelerParking: data.amenitiesPolicy?.twoWheelerParking ? String(data.amenitiesPolicy.twoWheelerParking) : '50',
-              fourWheelerParking: data.amenitiesPolicy?.fourWheelerParking ? String(data.amenitiesPolicy.fourWheelerParking) : '25',
-              hasValetParking: data.amenitiesPolicy?.hasValetParking ?? true,
-              hasAc: data.amenitiesPolicy?.hasAc ?? true,
-              hasPowerBackup: data.amenitiesPolicy?.hasPowerBackup ?? true,
-              hasDjSound: data.amenitiesPolicy?.hasDjSound ?? true,
-              hasBridalRoom: data.amenitiesPolicy?.hasBridalRoom ?? true,
-              outsideCateringAllowed: data.amenitiesPolicy?.outsideCateringAllowed ?? false,
+              twoWheelerParking: ap.twoWheelerParking ? String(ap.twoWheelerParking) : '50',
+              fourWheelerParking: ap.fourWheelerParking ? String(ap.fourWheelerParking) : '25',
+              hasValetParking: ap.hasValetParking ?? true,
+              hasAc: ap.hasAc ?? true,
+              hasPowerBackup: ap.hasPowerBackup ?? true,
+              hasDjSound: ap.hasDjSound ?? true,
+              hasBridalRoom: ap.hasBridalRoom ?? true,
+              outsideCateringAllowed: ap.outsideCateringAllowed ?? false,
             },
+            cateringCuisines: Array.isArray(ap.cuisines) ? ap.cuisines : ['North Indian', 'South Indian', 'Mughlai', 'Live Chaat', 'Desserts'],
+            photoTeamSize: ap.photoTeamSize || '2 Photographers + 1 Cinematographer + 1 Drone Pilot',
+            photoDeliveryWeeks: ap.photoDeliveryWeeks || '3 Weeks',
+            photoAlbumPages: ap.photoAlbumPages || '40 Sheets (80 Pages)',
+            photoHas4kTeaser: ap.photoHas4kTeaser ?? true,
+            photoHasDrone: ap.photoHasDrone ?? true,
+            djSoundTier: ap.djSoundTier || 'Grand Banquet Setup (Dual Tops + Dual Subs)',
+            djIncludedHours: ap.djIncludedHours || '4 Hours',
+            djColdPyroPrice: ap.specialFxRates?.coldPyroPrice ? String(ap.specialFxRates.coldPyroPrice) : '4000',
+            djDryIcePrice: ap.specialFxRates?.dryIcePrice ? String(ap.specialFxRates.dryIcePrice) : '5000',
+            decorFloralType: ap.floralType || 'Fresh Exotic Flowers',
+            decorStageDimensions: ap.stageDimensions || '24 ft × 12 ft Stage Backdrop',
+            decorHasNeonSign: ap.hasCustomNeonSign ?? true,
+            makeupTechnique: ap.makeupTechnique || 'HD Bridal Makeup',
+            makeupFamilyRate: ap.familyMakeupRatePerPerson ? String(ap.familyMakeupRatePerPerson) : '2500',
+            makeupDoorstep: ap.isDoorstepAvailable ?? true,
+            panditCeremonies: Array.isArray(ap.supportedCeremonies) ? ap.supportedCeremonies : ['Vivah Sanskar (Wedding)', 'Satyanarayan Katha', 'Griha Pravesh'],
+            panditHawanKitPrice: ap.hawanSamagriPrice ? String(ap.hawanSamagriPrice) : '2500',
+            panditHawanKitIncluded: ap.hawanSamagriIncluded ?? true,
           });
         }
       } catch (err: any) {
@@ -202,6 +241,62 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
     );
   };
 
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setUploadingImage(true);
+    const fileList = Array.from(files);
+
+    for (const file of fileList) {
+      if (file.size > 15 * 1024 * 1024) {
+        toast.error(`"${file.name}" exceeds 15MB size limit`);
+        continue;
+      }
+
+      const reader = new FileReader();
+      const base64Promise = new Promise<string>((resolve) => {
+        reader.onload = () => resolve(reader.result as string);
+        reader.readAsDataURL(file);
+      });
+
+      const base64Data = await base64Promise;
+      if (!base64Data) continue;
+
+      try {
+        const uploadRes = await authFetch('/api/v1/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: base64Data }),
+        });
+
+        if (uploadRes.ok) {
+          const resJson = await uploadRes.json();
+          const uploadedUrl = resJson.url || resJson.relativePath || base64Data;
+          setFormData((prev) => ({
+            ...prev,
+            images: [...prev.images, uploadedUrl],
+          }));
+          toast.success(`Uploaded ${file.name}`);
+        } else {
+          setFormData((prev) => ({
+            ...prev,
+            images: [...prev.images, base64Data],
+          }));
+        }
+      } catch (uploadErr) {
+        setFormData((prev) => ({
+          ...prev,
+          images: [...prev.images, base64Data],
+        }));
+      }
+    }
+    setUploadingImage(false);
+    e.target.value = '';
+  };
+
   const handleImageAdd = (url: string) => {
     if (!url.trim()) return;
     setFormData((prev) => ({
@@ -239,10 +334,35 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
         price: parseFloat(formData.price) || 0,
         pricing: parseFloat(formData.price) || 0,
         capacity: parseInt(formData.maxGuests, 10) || 500,
-        images: formData.images.length > 0 ? formData.images : ['/og-image.jpg'],
+        maxGuests: parseInt(formData.maxGuests, 10) || 500,
+        minGuests: parseInt(formData.minGuests, 10) || 1,
+        images: formData.images.filter(Boolean),
         supportedCelebrations: formData.supportedCelebrations,
         celebrationPricing: formData.celebrationPricing,
-        amenitiesPolicy: formData.amenities,
+        amenitiesPolicy: {
+          ...formData.amenities,
+          category: formData.category,
+          cuisines: formData.cateringCuisines,
+          photoTeamSize: formData.photoTeamSize,
+          photoAlbumPages: formData.photoAlbumPages,
+          photoHas4kTeaser: formData.photoHas4kTeaser,
+          photoHasDrone: formData.photoHasDrone,
+          djSoundTier: formData.djSoundTier,
+          djIncludedHours: formData.djIncludedHours,
+          specialFxRates: {
+            coldPyroPrice: parseFloat(formData.djColdPyroPrice) || 4000,
+            dryIcePrice: parseFloat(formData.djDryIcePrice) || 5000,
+          },
+          floralType: formData.decorFloralType,
+          stageDimensions: formData.decorStageDimensions,
+          hasCustomNeonSign: formData.decorHasNeonSign,
+          makeupTechnique: formData.makeupTechnique,
+          familyMakeupRatePerPerson: parseFloat(formData.makeupFamilyRate) || 2500,
+          isDoorstepAvailable: formData.makeupDoorstep,
+          supportedCeremonies: formData.panditCeremonies,
+          hawanSamagriPrice: parseFloat(formData.panditHawanKitPrice) || 2500,
+          hawanSamagriIncluded: formData.panditHawanKitIncluded,
+        },
       };
 
       const res = await authFetch(`/api/v1/listings/${listingId}`, {
@@ -300,13 +420,12 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
               <button
                 key={s}
                 onClick={() => setStep(s)}
-                className={`w-8 h-8 rounded-full text-xs font-bold transition flex items-center justify-center border ${
-                  step === s
+                className={`w-8 h-8 rounded-full text-xs font-bold transition flex items-center justify-center border ${step === s
                     ? 'bg-rose-600 text-white border-rose-500 shadow-[0_0_12px_rgba(225,29,72,0.5)]'
                     : step > s
-                    ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                    : 'bg-white/5 text-zinc-500 border-white/10'
-                }`}
+                      ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                      : 'bg-white/5 text-zinc-500 border-white/10'
+                  }`}
               >
                 {step > s ? '✓' : s}
               </button>
@@ -323,17 +442,17 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
           </span>
           <h2 className="text-2xl font-bold text-white mt-1">
             {step === 1 && 'Basic Listing Information & GPS Location'}
-            {step === 2 && 'Base Pricing & Guest Capacity'}
-            {step === 3 && 'Supported Celebrations & Per-Event Plate Rates'}
-            {step === 4 && 'Amenities, Parking & House Policies'}
+            {step === 2 && 'Base Pricing & Capacity'}
+            {step === 3 && (formData.category === 'VENUE' || formData.category === 'CATERING' ? 'Supported Celebrations & Per-Event Plate Rates' : 'Supported Celebrations & Event Package Rates')}
+            {step === 4 && (formData.category === 'VENUE' ? 'Amenities, Parking & House Policies' : 'Service Specifications & Deliverables')}
             {step === 5 && 'Venue Photos & Media Gallery'}
           </h2>
           <p className="text-sm text-zinc-400 mt-1">
             {step === 1 && 'Set the name, category, and precise Google Maps coordinates for customers.'}
-            {step === 2 && 'Define your starting price and maximum guest capacity.'}
-            {step === 3 && 'Customize veg and non-veg plate rates for each type of celebration.'}
-            {step === 4 && 'Highlight parking space, valet, air conditioning, and sound systems.'}
-            {step === 5 && 'Showcase high-resolution photos of your halls, stage, and banquet setups.'}
+            {step === 2 && 'Define your starting price and capacity.'}
+            {step === 3 && 'Customize rates for each supported celebration type.'}
+            {step === 4 && (formData.category === 'VENUE' ? 'Highlight parking space, valet, air conditioning, and house policies.' : 'Highlight included equipment, deliverables, and service policies.')}
+            {step === 5 && 'Showcase high-resolution photos of your setups, portfolio, and previous celebrations.'}
           </p>
         </div>
 
@@ -533,11 +652,10 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
                       key={celeb.id}
                       type="button"
                       onClick={() => toggleCelebration(celeb.id)}
-                      className={`p-3 rounded-2xl border text-left transition flex items-center gap-2.5 ${
-                        selected
+                      className={`p-3 rounded-2xl border text-left transition flex items-center gap-2.5 ${selected
                           ? 'bg-rose-600/20 border-rose-500 text-white shadow-[0_0_15px_rgba(225,29,72,0.2)]'
                           : 'bg-white/5 border-white/10 text-zinc-400 hover:border-white/20'
-                      }`}
+                        }`}
                     >
                       <span className="text-lg">{celeb.icon}</span>
                       <span className="text-xs font-semibold">{celeb.label.split(' ')[0]}</span>
@@ -550,48 +668,111 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
             {/* Custom Rates Table for selected celebrations */}
             <div className="space-y-4 pt-4 border-t border-white/10">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Utensils className="w-4 h-4 text-rose-500" />
-                Catering & Plate Rates per Celebration
+                <Sparkles className="w-4 h-4 text-rose-500" />
+                {formData.category === 'VENUE' || formData.category === 'CATERING' ? 'Catering & Rates per Celebration' : 'Service Package Rates per Celebration'}
               </h3>
 
               <div className="space-y-3">
                 {formData.supportedCelebrations.map((celebId) => {
                   const celeb = CELEBRATION_TYPES.find((c) => c.id === celebId);
                   const p = formData.celebrationPricing[celebId] || {};
+                  const isVenue = formData.category === 'VENUE';
+                  const isCatering = formData.category === 'CATERING';
+
                   return (
                     <div
                       key={celebId}
-                      className="p-4 rounded-2xl bg-black/40 border border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center"
+                      className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-3"
                     >
-                      <div>
-                        <span className="text-sm font-bold text-white flex items-center gap-2">
-                          <span>{celeb?.icon}</span>
-                          {celeb?.label}
-                        </span>
-                        <span className="text-[11px] text-zinc-400">Custom rates for this celebration</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg">{celeb?.icon}</span>
+                        <div>
+                          <span className="text-sm font-bold text-white block">
+                            {celeb?.label}
+                          </span>
+                          <span className="text-[11px] text-zinc-400">Custom pricing for this celebration</span>
+                        </div>
                       </div>
 
-                      <div>
-                        <label className="block text-[11px] text-zinc-400 mb-1">Veg Plate Rate (₹)</label>
-                        <input
-                          type="number"
-                          value={p.pricePerPlateVeg || ''}
-                          onChange={(e) => updateCelebPrice(celebId, 'pricePerPlateVeg', e.target.value)}
-                          placeholder="750"
-                          className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-emerald-400 font-semibold"
-                        />
-                      </div>
+                      {isVenue && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label className="block text-[11px] text-zinc-400 mb-1">Base Hall Price (₹)</label>
+                            <input
+                              type="number"
+                              value={p.baseHallPrice || ''}
+                              onChange={(e) => updateCelebPrice(celebId, 'baseHallPrice', e.target.value)}
+                              placeholder="25000"
+                              className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white font-semibold"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] text-zinc-400 mb-1">Veg Plate Rate (₹)</label>
+                            <input
+                              type="number"
+                              value={p.pricePerPlateVeg || ''}
+                              onChange={(e) => updateCelebPrice(celebId, 'pricePerPlateVeg', e.target.value)}
+                              placeholder="750"
+                              className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-emerald-400 font-semibold"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] text-zinc-400 mb-1">Non-Veg Plate Rate (₹)</label>
+                            <input
+                              type="number"
+                              value={p.pricePerPlateNonVeg || ''}
+                              onChange={(e) => updateCelebPrice(celebId, 'pricePerPlateNonVeg', e.target.value)}
+                              placeholder="1050"
+                              className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-rose-400 font-semibold"
+                            />
+                          </div>
+                        </div>
+                      )}
 
-                      <div>
-                        <label className="block text-[11px] text-zinc-400 mb-1">Non-Veg Plate Rate (₹)</label>
-                        <input
-                          type="number"
-                          value={p.pricePerPlateNonVeg || ''}
-                          onChange={(e) => updateCelebPrice(celebId, 'pricePerPlateNonVeg', e.target.value)}
-                          placeholder="1050"
-                          className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-rose-400 font-semibold"
-                        />
-                      </div>
+                      {isCatering && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] text-zinc-400 mb-1">Veg Plate Rate (₹)</label>
+                            <input
+                              type="number"
+                              value={p.pricePerPlateVeg || ''}
+                              onChange={(e) => updateCelebPrice(celebId, 'pricePerPlateVeg', e.target.value)}
+                              placeholder="650"
+                              className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-emerald-400 font-semibold"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] text-zinc-400 mb-1">Non-Veg Plate Rate (₹)</label>
+                            <input
+                              type="number"
+                              value={p.pricePerPlateNonVeg || ''}
+                              onChange={(e) => updateCelebPrice(celebId, 'pricePerPlateNonVeg', e.target.value)}
+                              placeholder="850"
+                              className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-rose-400 font-semibold"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {!isVenue && !isCatering && (
+                        <div>
+                          <label className="block text-[11px] text-zinc-400 mb-1">
+                            {formData.category === 'PHOTOGRAPHY' ? 'Photo & Cinema Package Rate for this Celebration (₹)' :
+                              formData.category === 'DJ_MUSIC' ? 'DJ & Sound Setup Rate for this Celebration (₹)' :
+                                formData.category === 'DECORATION' ? 'Decor Theme Package Rate for this Celebration (₹)' :
+                                  formData.category === 'MAKEUP' ? 'Bridal / Event Makeup Rate for this Celebration (₹)' :
+                                    formData.category === 'PRIEST_PANDIT' ? 'Ceremony Dakshina for this Celebration (₹)' :
+                                      'Service Rate for this Celebration (₹)'}
+                          </label>
+                          <input
+                            type="number"
+                            value={p.baseHallPrice || ''}
+                            onChange={(e) => updateCelebPrice(celebId, 'baseHallPrice', e.target.value)}
+                            placeholder="15000"
+                            className="w-full max-w-xs bg-zinc-900 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-rose-400 font-bold"
+                          />
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -600,84 +781,384 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
           </div>
         )}
 
-        {/* Step 4: Amenities & Rules */}
+        {/* Step 4: Category-Scoped Amenities & Specifications */}
         {step === 4 && (
           <div className="space-y-6 bg-zinc-900/40 p-6 sm:p-8 rounded-3xl border border-white/10 backdrop-blur-xl">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
-                  <Car className="w-4 h-4 inline mr-1 text-rose-500" />
-                  Two-Wheeler Parking (Slots)
-                </label>
-                <input
-                  type="number"
-                  value={formData.amenities.twoWheelerParking}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      amenities: { ...formData.amenities, twoWheelerParking: e.target.value },
-                    })
-                  }
-                  placeholder="50"
-                  className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
-                  <Car className="w-4 h-4 inline mr-1 text-rose-500" />
-                  Four-Wheeler Parking (Cars)
-                </label>
-                <input
-                  type="number"
-                  value={formData.amenities.fourWheelerParking}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      amenities: { ...formData.amenities, fourWheelerParking: e.target.value },
-                    })
-                  }
-                  placeholder="25"
-                  className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              {[
-                { key: 'hasValetParking', label: 'Valet Parking Available' },
-                { key: 'hasAc', label: 'Central Air Conditioning (AC)' },
-                { key: 'hasPowerBackup', label: '100% Generator Power Backup' },
-                { key: 'hasDjSound', label: 'In-House Sound & DJ Console' },
-                { key: 'hasBridalRoom', label: 'Complimentary Bridal Dressing Room' },
-                { key: 'outsideCateringAllowed', label: 'Outside Catering Allowed' },
-              ].map(({ key, label }) => {
-                const checked = (formData.amenities as any)[key];
-                return (
-                  <label
-                    key={key}
-                    className={`p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition ${
-                      checked
-                        ? 'bg-rose-500/10 border-rose-500/40 text-white'
-                        : 'bg-white/5 border-white/10 text-zinc-400'
-                    }`}
-                  >
-                    <span className="text-xs font-medium">{label}</span>
+            {formData.category === 'VENUE' && (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      <Car className="w-4 h-4 inline mr-1 text-rose-500" />
+                      Two-Wheeler Parking (Slots)
+                    </label>
                     <input
-                      type="checkbox"
-                      checked={checked}
+                      type="number"
+                      value={formData.amenities.twoWheelerParking}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
-                          amenities: { ...formData.amenities, [key]: e.target.checked },
+                          amenities: { ...formData.amenities, twoWheelerParking: e.target.value },
                         })
                       }
-                      className="w-4 h-4 text-rose-600 rounded"
+                      placeholder="50"
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      <Car className="w-4 h-4 inline mr-1 text-rose-500" />
+                      Four-Wheeler Parking (Cars)
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.amenities.fourWheelerParking}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          amenities: { ...formData.amenities, fourWheelerParking: e.target.value },
+                        })
+                      }
+                      placeholder="25"
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  {[
+                    { key: 'hasValetParking', label: 'Valet Parking Available' },
+                    { key: 'hasAc', label: 'Central Air Conditioning (AC)' },
+                    { key: 'hasPowerBackup', label: '100% Generator Power Backup' },
+                    { key: 'hasDjSound', label: 'In-House Sound & DJ Console' },
+                    { key: 'hasBridalRoom', label: 'Complimentary Bridal Dressing Room' },
+                    { key: 'outsideCateringAllowed', label: 'Outside Catering Allowed' },
+                  ].map(({ key, label }) => {
+                    const checked = (formData.amenities as any)[key];
+                    return (
+                      <label
+                        key={key}
+                        className={`p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition ${checked
+                            ? 'bg-rose-500/10 border-rose-500/40 text-white'
+                            : 'bg-white/5 border-white/10 text-zinc-400'
+                          }`}
+                      >
+                        <span className="text-xs font-medium">{label}</span>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              amenities: { ...formData.amenities, [key]: e.target.checked },
+                            })
+                          }
+                          className="w-4 h-4 text-rose-600 rounded"
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {formData.category === 'CATERING' && (
+              <div className="space-y-4">
+                <h4 className="text-sm font-bold text-white">Supported Cuisines</h4>
+                <div className="flex flex-wrap gap-2">
+                  {['North Indian', 'South Indian', 'Mughlai', 'Live Chaat', 'Chinese', 'Continental', 'Desserts & Sweets'].map((c) => {
+                    const isChecked = formData.cateringCuisines.includes(c);
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => {
+                          const updated = isChecked
+                            ? formData.cateringCuisines.filter((x) => x !== c)
+                            : [...formData.cateringCuisines, c];
+                          setFormData({ ...formData, cateringCuisines: updated });
+                        }}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${isChecked
+                            ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                            : 'bg-white/5 text-zinc-400 border-white/10 hover:border-white/20'
+                          }`}
+                      >
+                        {isChecked ? '✓ ' : '+ '}
+                        {c}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {formData.category === 'PHOTOGRAPHY' && (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                    Camera Crew Size
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.photoTeamSize}
+                    onChange={(e) => setFormData({ ...formData, photoTeamSize: e.target.value })}
+                    className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                    placeholder="e.g. 2 Photographers + 1 Cinematographer + 1 Drone Pilot"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Album Sheets / Pages
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.photoAlbumPages}
+                      onChange={(e) => setFormData({ ...formData, photoAlbumPages: e.target.value })}
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                      placeholder="40 Sheets (80 Pages)"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Delivery Timeline
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.photoDeliveryWeeks}
+                      onChange={(e) => setFormData({ ...formData, photoDeliveryWeeks: e.target.value })}
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                      placeholder="3 Weeks"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <label className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between cursor-pointer">
+                    <span className="text-xs text-white">4K Cinematic Teaser Included</span>
+                    <input
+                      type="checkbox"
+                      checked={formData.photoHas4kTeaser}
+                      onChange={(e) => setFormData({ ...formData, photoHas4kTeaser: e.target.checked })}
+                      className="w-4 h-4 text-sky-500 rounded"
                     />
                   </label>
-                );
-              })}
-            </div>
+                  <label className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between cursor-pointer">
+                    <span className="text-xs text-white">Drone 4K Aerial Cinematography</span>
+                    <input
+                      type="checkbox"
+                      checked={formData.photoHasDrone}
+                      onChange={(e) => setFormData({ ...formData, photoHasDrone: e.target.checked })}
+                      className="w-4 h-4 text-sky-500 rounded"
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {formData.category === 'DJ_MUSIC' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Sound Hardware Tier
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.djSoundTier}
+                      onChange={(e) => setFormData({ ...formData, djSoundTier: e.target.value })}
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                      placeholder="Grand Banquet Setup (Dual Tops + Dual Subs)"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Included Hours
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.djIncludedHours}
+                      onChange={(e) => setFormData({ ...formData, djIncludedHours: e.target.value })}
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                      placeholder="4 Hours"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Cold Pyro Entry Rate (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.djColdPyroPrice}
+                      onChange={(e) => setFormData({ ...formData, djColdPyroPrice: e.target.value })}
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                      placeholder="4000"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Dry Ice Fog Rate (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.djDryIcePrice}
+                      onChange={(e) => setFormData({ ...formData, djDryIcePrice: e.target.value })}
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                      placeholder="5000"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {formData.category === 'DECORATION' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Floral Material
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.decorFloralType}
+                      onChange={(e) => setFormData({ ...formData, decorFloralType: e.target.value })}
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                      placeholder="Fresh Exotic Flowers"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Stage Backdrop Dimensions
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.decorStageDimensions}
+                      onChange={(e) => setFormData({ ...formData, decorStageDimensions: e.target.value })}
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                      placeholder="24 ft × 12 ft Stage Backdrop"
+                    />
+                  </div>
+                </div>
+
+                <label className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <span className="text-xs text-white">Custom Couple Neon Sign / Name Board Included</span>
+                  <input
+                    type="checkbox"
+                    checked={formData.decorHasNeonSign}
+                    onChange={(e) => setFormData({ ...formData, decorHasNeonSign: e.target.checked })}
+                    className="w-4 h-4 text-purple-500 rounded"
+                  />
+                </label>
+              </div>
+            )}
+
+            {formData.category === 'MAKEUP' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Makeup Technique
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.makeupTechnique}
+                      onChange={(e) => setFormData({ ...formData, makeupTechnique: e.target.value })}
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                      placeholder="HD Bridal Makeup / Airbrush"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Family Member Party Rate (₹ / head)
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.makeupFamilyRate}
+                      onChange={(e) => setFormData({ ...formData, makeupFamilyRate: e.target.value })}
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                      placeholder="2500"
+                    />
+                  </div>
+                </div>
+
+                <label className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <span className="text-xs text-white">Doorstep / Venue Visit Available</span>
+                  <input
+                    type="checkbox"
+                    checked={formData.makeupDoorstep}
+                    onChange={(e) => setFormData({ ...formData, makeupDoorstep: e.target.checked })}
+                    className="w-4 h-4 text-rose-500 rounded"
+                  />
+                </label>
+              </div>
+            )}
+
+            {formData.category === 'PRIEST_PANDIT' && (
+              <div className="space-y-4">
+                <h4 className="text-sm font-bold text-white">Supported Ceremonies</h4>
+                <div className="flex flex-wrap gap-2">
+                  {['Vivah Sanskar (Wedding)', 'Satyanarayan Katha', 'Griha Pravesh', 'Engagement / Roka', 'Namkaran Sanskar'].map((ceremony) => {
+                    const isChecked = formData.panditCeremonies.includes(ceremony);
+                    return (
+                      <button
+                        key={ceremony}
+                        type="button"
+                        onClick={() => {
+                          const updated = isChecked
+                            ? formData.panditCeremonies.filter((x) => x !== ceremony)
+                            : [...formData.panditCeremonies, ceremony];
+                          setFormData({ ...formData, panditCeremonies: updated });
+                        }}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${isChecked
+                            ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
+                            : 'bg-white/5 text-zinc-400 border-white/10 hover:border-white/20'
+                          }`}
+                      >
+                        {isChecked ? '✓ ' : '+ '}
+                        {ceremony}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Pure Ghee Hawan Kit Price (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.panditHawanKitPrice}
+                      onChange={(e) => setFormData({ ...formData, panditHawanKitPrice: e.target.value })}
+                      className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                      placeholder="2500"
+                    />
+                  </div>
+                  <div className="flex items-center pt-5">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-white">
+                      <input
+                        type="checkbox"
+                        checked={formData.panditHawanKitIncluded}
+                        onChange={(e) => setFormData({ ...formData, panditHawanKitIncluded: e.target.checked })}
+                        className="w-4 h-4 text-orange-500 rounded"
+                      />
+                      <span>Panditji Brings Complete Hawan Kit</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {formData.category === 'OTHER' && (
+              <p className="text-xs text-zinc-400">
+                Custom equipment, deliverables, and service arrangements can be detailed in your description and media gallery.
+              </p>
+            )}
           </div>
         )}
 
@@ -686,14 +1167,37 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
           <div className="space-y-6 bg-zinc-900/40 p-6 sm:p-8 rounded-3xl border border-white/10 backdrop-blur-xl">
             <div>
               <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
-                Add Image URL
+                Upload Venue & Service Photos
+              </label>
+              <label className="block w-full cursor-pointer">
+                <div className="border-2 border-dashed border-white/20 rounded-2xl p-6 text-center hover:border-rose-400 transition-colors bg-white/5">
+                  <ImageIcon className="w-8 h-8 text-zinc-400 mx-auto mb-1.5" />
+                  <p className="font-semibold text-sm text-white">
+                    {uploadingImage ? 'Uploading image...' : 'Click to upload photos from device'}
+                  </p>
+                  <p className="text-xs text-zinc-400 mt-0.5">JPG, PNG, WebP up to 15MB each</p>
+                </div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  disabled={uploadingImage}
+                />
+              </label>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                Or Add Photo by Web URL
               </label>
               <div className="flex gap-2">
                 <input
                   type="url"
                   id="imgUrlInput"
                   placeholder="https://images.unsplash.com/photo-..."
-                  className="flex-1 bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm"
+                  className="flex-1 bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm outline-none focus:border-rose-500"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
@@ -713,7 +1217,7 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
                   }}
                   className="px-6 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition"
                 >
-                  Add Image
+                  Add URL
                 </button>
               </div>
             </div>
@@ -726,7 +1230,7 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
               {formData.images.length === 0 ? (
                 <div className="p-8 border border-dashed border-white/10 rounded-3xl text-center text-zinc-500">
                   <ImageIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-xs">No images added yet. Enter URLs above or save default placeholder.</p>
+                  <p className="text-xs">No photos uploaded yet. Upload above to showcase to customers.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

@@ -14,7 +14,16 @@ import {
   ChevronRight, 
   ShieldCheck,
   Sparkles,
-  Loader2
+  Loader2,
+  Camera,
+  Music,
+  Palette,
+  Flame,
+  Utensils,
+  Building2,
+  Clock,
+  Sparkle,
+  Info
 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -85,18 +94,102 @@ export default function VenueDetailPage({ params }: { params: { slug: string } }
     ? listing.images 
     : ['/og-image.jpg'];
 
+  const rawCat = (listing.category || '').toUpperCase();
+  const isVenue = rawCat.includes('VENUE') || rawCat.includes('HALL') || rawCat.includes('RESORT');
+  const isCatering = rawCat.includes('CATERING') || rawCat.includes('FOOD');
+  const isPhoto = rawCat.includes('PHOTO') || rawCat.includes('VIDEO') || rawCat.includes('CINEMA');
+  const isDJ = rawCat.includes('DJ') || rawCat.includes('SOUND') || rawCat.includes('MUSIC');
+  const isDecor = rawCat.includes('DECOR') || rawCat.includes('STAGE') || rawCat.includes('FLOWER');
+  const isMakeup = rawCat.includes('MAKEUP') || rawCat.includes('MEHNDI') || rawCat.includes('BEAUTY');
+  const isPandit = rawCat.includes('PRIEST') || rawCat.includes('PANDIT') || rawCat.includes('PUJA') || rawCat.includes('VEDIC');
+
+  const policy = (listing.amenitiesPolicy && typeof listing.amenitiesPolicy === 'object') ? listing.amenitiesPolicy : {};
+
+  // Intelligent category-specific features
+  const getDefaultFeatures = () => {
+    if (isPhoto) {
+      return [
+        'Candid Photography & Cinematic 4K',
+        'Pre-Wedding Consultation Session',
+        'Drone Aerial Video Coverage',
+        'Full High-Resolution Edited Soft Copies',
+        'Traditional Photography & Stage Coverage',
+        'Online Cloud Link & Custom Drive Access'
+      ];
+    }
+    if (isDJ) {
+      return [
+        'High-Power Club Rig & Bass Bins',
+        'Moving Head Stage Beam Lights',
+        'Professional DJ & Sound Technician',
+        'Cordless UHF Microphones for Anchors',
+        'Cold Pyro & Low-Fog Dry Ice Compatible',
+        'Latest Bollywood, Punjabi & EDM Stems'
+      ];
+    }
+    if (isDecor) {
+      return [
+        'Grand Stage Floral & Fabric Backdrop',
+        'Royal Couple Sofa / Throne Seating',
+        'Warm Ambient LED Par Can Lights',
+        'Floral Welcome Archway at Entrance',
+        'Aisle Runner & Pathway Lanterns',
+        'Personalized Couple Name Board'
+      ];
+    }
+    if (isMakeup) {
+      return [
+        'HD Airbrush / Premium Bridal Glow Makeup',
+        'Designer Hair Styling & Real Flower Setting',
+        'Dupatta & Saree Draping Assistance',
+        'Premium 3D False Eyelashes & Lens Fitting',
+        'Doorstep / Bridal Suite Venue Visit',
+        'Hydrating Pre-Makeup Skin Therapy'
+      ];
+    }
+    if (isPandit) {
+      return [
+        'Authentic Vedic Mantras & Sanatan Vidhi',
+        'Auspicious Shubh Muhurat Selection',
+        'Complete Step-by-Step Rite Guidance',
+        'Lagnavidhi, Varmala & Saptapadi Rites',
+        'Hawan Samagri & Puja Checklist Provided',
+        'Traditional Blessings & Prasad Distribution'
+      ];
+    }
+    if (isCatering) {
+      return [
+        'Grand Live Cooking Stalls & Buffet Setup',
+        'Trained Uniformed Banquet Stewards',
+        'Pure RO Drinking Water Station',
+        'Live Chaat & Dessert Display Counters',
+        'Hygienic 100% Inspected Food Prep',
+        'Melamine & Brass Serving Crockery'
+      ];
+    }
+    return [
+      "Air Conditioning",
+      "Valet Parking",
+      "Decor & Lighting",
+      "Sound & DJ Allowed",
+      "In-house / Outside Catering",
+      "Bridal Dressing Room"
+    ];
+  };
+
   const amenities = Array.isArray(listing.features) && listing.features.length > 0 
     ? listing.features 
-    : [
-        "Air Conditioning",
-        "Valet Parking",
-        "Decor & Lighting",
-        "Sound & DJ Allowed",
-        "In-house / Outside Catering",
-        "Bridal Dressing Room"
-      ];
+    : getDefaultFeatures();
 
   const price = typeof listing.price === 'number' ? listing.price : (listing.pricing || 0);
+
+  const pricingUnitLabel = isPhoto ? 'shoot package' :
+    isDJ ? 'show (4 hrs)' :
+    isDecor ? 'stage setup' :
+    isMakeup ? 'bridal package' :
+    isPandit ? 'ceremony' :
+    isCatering ? 'plate' :
+    (listing.pricingUnit === 'PER_PLATE' ? 'plate' : 'event');
 
   return (
     <main className="min-h-screen bg-slate-50/50 pb-24 font-sans">
@@ -193,28 +286,180 @@ export default function VenueDetailPage({ params }: { params: { slug: string } }
             
             {/* Overview */}
             <section className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm">
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">About this Listing</h2>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">About this {listing.category || 'Service'}</h2>
               <p className="text-gray-700 leading-relaxed text-base whitespace-pre-line">
-                {listing.description || "Experience premier celebrations with our fully equipped venue and dedicated service team. From grand weddings to intimate birthdays, every detail is verified for quality and comfort."}
+                {listing.description || "Experience premier celebrations with our dedicated service team. From grand weddings to intimate family milestones, every detail is verified for quality and comfort."}
               </p>
               
-              <div className="flex flex-wrap gap-8 mt-8 pt-6 border-t border-gray-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8 pt-6 border-t border-gray-100">
+                {isVenue && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Users className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Guest Capacity</div>
+                        <div className="text-xs text-gray-500">{listing.capacity ? `${listing.capacity} Guests Max` : 'Up to 500 Guests'}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Building2 className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Venue Type</div>
+                        <div className="text-xs text-gray-500">{policy.stageDimensions || 'Grand Banquet & Lawn'}</div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {isPhoto && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Camera className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Crew Size</div>
+                        <div className="text-xs text-gray-500">{policy.teamSizePhoto || '2 Photographers + 1 Drone'}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Clock className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Turnaround Time</div>
+                        <div className="text-xs text-gray-500">{policy.deliveryWeeksPhoto ? `${policy.deliveryWeeksPhoto} Weeks Delivery` : '2 Weeks Delivery'}</div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {isDJ && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Music className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Sound Rig Tier</div>
+                        <div className="text-xs text-gray-500">{policy.soundSetupTier || 'JBL Dual Top + 4 Subs'}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Clock className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Performance Window</div>
+                        <div className="text-xs text-gray-500">{policy.eventHoursDJ ? `${policy.eventHoursDJ} Hours Set` : '4 Hours Live DJ'}</div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {isDecor && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Palette className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Floral Palette</div>
+                        <div className="text-xs text-gray-500">{policy.floralType || 'Fresh & Exotic Hybrid'}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Sparkles className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Stage Dimensions</div>
+                        <div className="text-xs text-gray-500">{policy.stageDimensions || '24ft x 12ft Grand Stage'}</div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {isMakeup && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Sparkle className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Makeup Technique</div>
+                        <div className="text-xs text-gray-500">{policy.makeupTechnique || 'HD Airbrushing / Bridal Glow'}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <MapPin className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Service Location</div>
+                        <div className="text-xs text-gray-500">{policy.isDoorstepAvailable ? 'Doorstep / Suite Visit' : 'Studio / Venue Visit'}</div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {isPandit && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Flame className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Vedic Tradition</div>
+                        <div className="text-xs text-gray-500">{policy.languagesTradition || 'Vedic Sanskrit & Hindi'}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Sparkles className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Hawan Kit</div>
+                        <div className="text-xs text-gray-500">{policy.hawanSamagriIncluded ? 'Pure Samagri Included' : (policy.hawanSamagriPrice ? `Kit (+₹${policy.hawanSamagriPrice})` : 'Checklist Provided')}</div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {isCatering && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <Utensils className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Cuisine Varieties</div>
+                        <div className="text-xs text-gray-500">{policy.cuisines || 'North Indian & Mughlai'}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                        <IndianRupee className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-gray-900 text-sm">Plate Starting</div>
+                        <div className="text-xs text-gray-500">₹{listing.pricePerPlateVeg || price} / plate</div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
-                    <Users className="w-6 h-6" />
+                    <CalendarDays className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="font-bold text-gray-900">Capacity</div>
-                    <div className="text-sm text-gray-500">{listing.capacity ? `${listing.capacity} Guests` : 'Up to 500 Guests'}</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
-                    <CalendarDays className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-gray-900">Availability</div>
-                    <div className="text-sm text-gray-500">Live Booking Available</div>
+                    <div className="font-bold text-gray-900 text-sm">Instant Reservation</div>
+                    <div className="text-xs text-emerald-600 font-semibold">Verified Slot Live</div>
                   </div>
                 </div>
               </div>
@@ -257,7 +502,7 @@ export default function VenueDetailPage({ params }: { params: { slug: string } }
                     <IndianRupee className="w-6 h-6 mr-0.5 text-rose-600" />
                     {price.toLocaleString('en-IN')}
                   </span>
-                  <span className="text-gray-500 pb-1 text-sm font-medium">/ {listing.pricingUnit === 'PER_PLATE' ? 'plate' : 'event'}</span>
+                  <span className="text-gray-500 pb-1 text-sm font-medium">/ {pricingUnitLabel}</span>
                 </div>
 
                 <div className="border border-gray-200 rounded-2xl p-4 mb-6 space-y-3 bg-gray-50/50">
