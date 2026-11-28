@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Search, MapPin, Calendar, Star, Filter, SlidersHorizontal, ChevronDown, Check, X, Sparkles } from 'lucide-react';
+import { Search, MapPin, Calendar, Star, Filter, SlidersHorizontal, ChevronDown, Check, X, Sparkles, Shield, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '@/lib/api-client';
@@ -918,6 +918,12 @@ function ExplorePageInner({
                             <span className="text-[11px] font-bold">Partner Showcase</span>
                           </div>
                         )}
+                        <div className="absolute top-4 left-4 z-10 flex items-center gap-1.5">
+                          <span className="bg-emerald-600/90 backdrop-blur-md text-white px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shadow-md flex items-center gap-1">
+                            <Shield className="w-3 h-3" />
+                            <span>Verified</span>
+                          </span>
+                        </div>
                         <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-md px-4 py-1.5 rounded-full text-xs font-black tracking-wide text-slate-900 shadow-lg">
                           {listing.subCategory || listing.category}
                         </div>

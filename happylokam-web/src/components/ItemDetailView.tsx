@@ -882,6 +882,11 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
                     <span>{isTicket ? 'Digital Ticket Pass' : 'Celebration Booking'}</span>
                   </span>
 
+                  <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-600/90 text-white border border-emerald-400 shadow-xl flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Verified Host</span>
+                  </span>
+
                   {fullGallery.length > 1 && (
                     <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-black/60 backdrop-blur-md border border-white/15 text-rose-300">
                       📸 {activePhotoIndex + 1} / {fullGallery.length}

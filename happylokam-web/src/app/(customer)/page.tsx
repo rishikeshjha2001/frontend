@@ -2,10 +2,15 @@
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Zap, ShieldCheck, Gift, Star, MapPin, HeartHandshake, Camera, Search, Heart, Clock, Users, ArrowRight, Calendar, Music, Utensils, Shield, Compass, Ticket } from "lucide-react";
+import { Sparkles, Zap, ShieldCheck, Gift, Star, MapPin, HeartHandshake, Camera, Search, Heart, Clock, Users, ArrowRight, Calendar, Music, Utensils, Shield, Compass, Ticket, Check } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
+import {
+  PRIMARY_CELEBRATION_TABS,
+  DEFAULT_ALL_SUBCATEGORIES,
+  OCCASION_HIERARCHIES,
+} from "@/constants/celebrationHierarchy";
 
 const slides = [
   {
@@ -56,6 +61,7 @@ export default function LandingPage() {
   const [events, setEvents] = useState<any[]>([]);
   const [loksafaris, setLoksafaris] = useState<any[]>([]);
   const [customSections, setCustomSections] = useState<any[]>([]);
+  const [activeOccasionKey, setActiveOccasionKey] = useState<string>('WEDDING');
 
   useEffect(() => {
     // Fetch live hero slides configured by admin
@@ -278,7 +284,148 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 1A. UPCOMING EVENTS & CELEBRATIONS */}
+      {/* 1A. CELEBRATION OCCASIONS SHOWCASE */}
+      <section className="relative py-16 px-4 bg-gradient-to-b from-white via-rose-50/20 to-white border-b border-gray-100">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-3xl mx-auto mb-10">
+            <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-rose-50 text-rose-600 font-bold text-xs uppercase tracking-wider mb-3 border border-rose-100 shadow-sm">
+              <Sparkles className="w-3.5 h-3.5 text-rose-500" />
+              <span>Plan by Celebration Occasion</span>
+            </div>
+            <h2 className="text-3xl md:text-5xl font-black text-slate-900 font-playfair tracking-tight">
+              Every Celebration, Handcrafted
+            </h2>
+            <p className="text-slate-600 mt-2 text-sm sm:text-base">
+              Choose your event type to discover tailored banquet halls, live food caterers, 4K photographers, and curated theme packages.
+            </p>
+          </div>
+
+          {/* Occasion Switcher Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-4 no-scrollbar justify-start lg:justify-center">
+            {PRIMARY_CELEBRATION_TABS.filter((t) => t.id !== 'ALL').slice(0, 8).map((celeb) => {
+              const isActive = activeOccasionKey === celeb.id;
+              return (
+                <button
+                  key={celeb.id}
+                  onClick={() => setActiveOccasionKey(celeb.id)}
+                  className={`flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm whitespace-nowrap transition-all duration-200 shrink-0 border ${
+                    isActive
+                      ? 'bg-rose-600 text-white border-rose-600 shadow-lg shadow-rose-600/30 scale-105'
+                      : 'bg-white text-slate-700 border-gray-200 hover:border-rose-300 hover:bg-rose-50/50'
+                  }`}
+                >
+                  <span className="text-lg">{celeb.icon}</span>
+                  <span>{celeb.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Occasion Dynamic Preview & Subcategories */}
+          {(() => {
+            const hierarchy = OCCASION_HIERARCHIES[activeOccasionKey] || OCCASION_HIERARCHIES['WEDDING'];
+            return (
+              <div className="mt-8 bg-white rounded-3xl p-6 sm:p-8 border border-rose-100 shadow-xl shadow-rose-500/5">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-100">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-3xl shrink-0 shadow-inner">
+                      {hierarchy.icon}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="px-3 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
+                          {hierarchy.badgeTag}
+                        </span>
+                        <span className="text-xs text-slate-400 font-semibold">• {hierarchy.subCategories.length} Verified Services</span>
+                      </div>
+                      <h3 className="text-2xl font-black text-slate-900 mt-1">{hierarchy.title}</h3>
+                      <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{hierarchy.bannerSubtitle}</p>
+                    </div>
+                  </div>
+
+                  <Link
+                    href={`/explore?celebration=${hierarchy.id}`}
+                    className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-rose-600 text-white font-bold text-sm px-6 py-3 rounded-2xl transition-all shadow-md shrink-0 self-start md:self-auto"
+                  >
+                    <span>Browse All {hierarchy.title}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+
+                {/* Subcategories Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mt-6">
+                  {hierarchy.subCategories.map((sub) => (
+                    <Link
+                      key={sub.id}
+                      href={`/explore?celebration=${hierarchy.id}&subCategory=${sub.id}`}
+                      className="group p-4 rounded-2xl bg-slate-50 hover:bg-white border border-gray-100 hover:border-rose-200 hover:shadow-md transition-all flex flex-col justify-between"
+                    >
+                      <div className="flex items-start justify-between mb-2">
+                        <span className="text-2xl p-2 rounded-xl bg-white group-hover:scale-110 transition-transform shadow-xs">
+                          {sub.icon}
+                        </span>
+                        <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wide opacity-0 group-hover:opacity-100 transition-opacity">
+                          Explore →
+                        </span>
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-extrabold text-slate-900 group-hover:text-rose-600 transition-colors line-clamp-1">
+                          {sub.label}
+                        </h4>
+                        <p className="text-xs text-slate-400 mt-0.5 line-clamp-1">{sub.tagline || 'Verified Vendors'}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      </section>
+
+      {/* 1B. ALL CELEBRATION SERVICES QUICK RIBBON */}
+      <section className="relative py-12 px-4 bg-white border-b border-gray-100">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs uppercase tracking-wider mb-2 border border-emerald-100">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Verified Service Categories</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 font-playfair">
+                Everything for Your Event
+              </h2>
+            </div>
+            <Link
+              href="/explore"
+              className="inline-flex items-center gap-1 text-sm font-bold text-rose-600 hover:text-rose-700 transition-colors"
+            >
+              <span>View full directory</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            {DEFAULT_ALL_SUBCATEGORIES.filter((s) => s.id !== 'all-services').map((service) => (
+              <Link
+                key={service.id}
+                href={`/explore?subCategory=${service.id}`}
+                className="group p-4 rounded-2xl bg-slate-50/70 hover:bg-white border border-gray-100 hover:border-rose-200 hover:shadow-lg transition-all duration-200 flex flex-col items-center text-center"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-white group-hover:bg-rose-50 border border-gray-100 group-hover:border-rose-200 flex items-center justify-center text-2xl shadow-xs transition-colors mb-2.5">
+                  {service.icon}
+                </div>
+                <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-rose-600 transition-colors">
+                  {service.label}
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">{service.tagline}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 1C. UPCOMING EVENTS & CELEBRATIONS */}
       {events.length > 0 && (
         <section className="relative py-20 px-4 bg-white mt-8">
           <div className="max-w-7xl mx-auto">
@@ -379,8 +526,8 @@ export default function LandingPage() {
                         )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
 
-                        {/* Top-Left Item Type Badge */}
-                        <div className="absolute top-3 left-3 z-10">
+                        {/* Top-Left Item Type & Verified Badge */}
+                        <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1 border shadow-md ${
                               item.itemType === 'TICKET'
@@ -390,6 +537,11 @@ export default function LandingPage() {
                           >
                             {item.itemType === 'TICKET' ? <Ticket className="w-3 h-3" /> : <Calendar className="w-3 h-3" />}
                             <span>{item.itemType === 'TICKET' ? 'Pass' : 'Booking'}</span>
+                          </span>
+
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-600/90 text-white border border-emerald-400 flex items-center gap-1 shadow-md">
+                            <ShieldCheck className="w-3 h-3" />
+                            <span>Verified</span>
                           </span>
                         </div>
 
@@ -421,6 +573,18 @@ export default function LandingPage() {
                           {item.title}
                         </h3>
 
+                        {/* Capacity Badge */}
+                        {(item.capacity || item.maxGuests) && (
+                          <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-xs font-bold border border-blue-100">
+                            <Users className="w-3 h-3" />
+                            <span>
+                              {item.minGuests
+                                ? `${item.minGuests} – ${item.capacity || item.maxGuests} Guests`
+                                : `Up to ${item.capacity || item.maxGuests} Guests`}
+                            </span>
+                          </div>
+                        )}
+
                         {item.subtitle && (
                           <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
                             {item.subtitle}
@@ -432,10 +596,10 @@ export default function LandingPage() {
                     <div className="px-5 pb-5 pt-2">
                       <div className="flex items-center justify-between pt-3 border-t border-gray-100">
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-slate-400">Price</span>
+                          <span className="text-[10px] uppercase font-bold text-slate-400">Starts From</span>
                           <div className="text-slate-900 font-extrabold text-xl font-mono">
                             ₹{Number(item.price || 0).toLocaleString('en-IN')}{' '}
-                            <span className="text-xs font-normal text-slate-400">/{item.priceUnit || (item.itemType === 'TICKET' ? 'ticket' : 'event')}</span>
+                            <span className="text-xs font-normal text-slate-400">/{item.priceUnit || (item.itemType === 'TICKET' ? 'pass' : (item.pricePerPlateVeg || item.pricePerPlate) ? 'plate' : 'day')}</span>
                           </div>
                         </div>
 
