@@ -544,12 +544,19 @@ export default function EventPlannerPage() {
                       }`}
                     >
                       {/* Theme Thumbnail */}
-                      <div className="relative h-44 w-full overflow-hidden bg-slate-900">
-                        <img
-                          src={theme.bannerImage}
-                          alt={theme.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
+                      <div
+                        className="relative h-44 w-full overflow-hidden bg-slate-900"
+                        style={!theme.bannerImage ? {
+                          background: `linear-gradient(135deg, ${theme.colorPalette?.[0] || '#be123c'}, ${theme.colorPalette?.[1] || '#0f172a'})`,
+                        } : undefined}
+                      >
+                        {theme.bannerImage && (
+                          <img
+                            src={theme.bannerImage}
+                            alt={theme.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                        )}
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
                         
                         {/* Vibe Tag badge */}
@@ -1006,11 +1013,17 @@ export default function EventPlannerPage() {
                   className="bg-white rounded-3xl border border-slate-200/80 shadow-md hover:shadow-xl transition-all overflow-hidden flex flex-col group"
                 >
                   <div className="relative h-48 w-full bg-slate-900 overflow-hidden">
-                    <img
-                      src={item.image || 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800'}
-                      alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-slate-500 text-xs font-bold">
+                        No photo uploaded
+                      </div>
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
                     <div className="absolute bottom-3 left-3 right-3 flex justify-between items-end">
                       <span className="px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-md text-[10px] font-bold text-slate-900 flex items-center gap-1">

@@ -58,10 +58,7 @@ export default function LokSafariCustomerPage() {
       
       {/* LokSafari Cinematic Hero */}
       <section className="relative min-h-[75vh] flex items-center justify-center overflow-hidden">
-        <div 
-          className="absolute inset-0 bg-cover bg-center opacity-80 scale-105 transition-transform duration-1000"
-          style={{ backgroundImage: `url('https://images.unsplash.com/photo-1590073242678-70ee3fc28e8e?auto=format&fit=crop&w=2000&q=80')` }}
-        />
+        <div className="absolute inset-0 bg-gradient-to-br from-emerald-950 via-slate-950 to-[#070b14]" />
         <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-[#070b14]/70 to-[#070b14]" />
         
         <div className="relative z-10 max-w-5xl mx-auto text-center px-4 pt-28 pb-20">
@@ -239,11 +236,15 @@ export default function LokSafariCustomerPage() {
               >
                 <div>
                   <div className="relative h-64 overflow-hidden">
-                    <img 
-                      src={pkg.imageUrl || pkg.image || "https://images.unsplash.com/photo-1590073242678-70ee3fc28e8e?auto=format&fit=crop&w=800&q=80"} 
-                      alt={pkg.title} 
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
-                    />
+                    {(pkg.imageUrl || pkg.image) ? (
+                      <img 
+                        src={pkg.imageUrl || pkg.image} 
+                        alt={pkg.title} 
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950" />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
                     
                     <div className="absolute top-4 left-4 bg-emerald-600 text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-lg">

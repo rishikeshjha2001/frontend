@@ -33,7 +33,7 @@ export default function PremiumRegisterPage() {
     } else {
       document.title = 'User Registration | happylokam';
     }
-    const storedCode = localStorage.getItem('happylokam_referral_code');
+    const storedCode = localStorage.getItem('happylokam_referral_code') || localStorage.getItem('referralCode');
     if (storedCode) {
       setFormData(prev => ({ ...prev, referredByCode: storedCode }));
     }
@@ -154,7 +154,10 @@ export default function PremiumRegisterPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || data.message || 'Registration failed');
 
-      // Store user details for UI (Session authentication is handled by HttpOnly cookie)
+      const regToken = data.token || data.data?.token || data.accessToken;
+      if (regToken) {
+        localStorage.setItem('token', regToken);
+      }
       if (data.user || data.data?.user) {
         localStorage.setItem('user', JSON.stringify(data.user || data.data?.user));
       }
@@ -165,7 +168,7 @@ export default function PremiumRegisterPage() {
       if (data.subscription_id) {
         if ((window as any).Razorpay) {
           const options = {
-            key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_YourKey',
+            key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
             subscription_id: data.subscription_id,
             name: 'happylokam',
             description: '₹99/month Platform Autopay',
@@ -241,7 +244,11 @@ export default function PremiumRegisterPage() {
 
       toast.success(`Welcome to happylokam!`);
       
-      // Store user profile for UI (Session managed by secure HttpOnly cookie)
+      // Store token & user profile for UI alongside HttpOnly cookie
+      const authToken = data.token || data.data?.token || data.accessToken || data.data?.accessToken;
+      if (typeof authToken === 'string' && authToken.trim() && authToken !== 'null' && authToken !== 'undefined') {
+        localStorage.setItem('token', authToken.trim());
+      }
       if (data.user || data.data?.user) {
         localStorage.setItem('user', JSON.stringify(data.user || data.data?.user));
       }
@@ -341,7 +348,11 @@ export default function PremiumRegisterPage() {
       toast.success(`Welcome to happylokam!`);
       setShowOtpModal(false);
       
-      // Store user profile for UI (Session managed by secure HttpOnly cookie)
+      // Store token & user profile for UI alongside HttpOnly cookie
+      const authToken = data.token || data.data?.token || data.accessToken || data.data?.accessToken;
+      if (typeof authToken === 'string' && authToken.trim() && authToken !== 'null' && authToken !== 'undefined') {
+        localStorage.setItem('token', authToken.trim());
+      }
       if (data.user || data.data?.user) {
         localStorage.setItem('user', JSON.stringify(data.user || data.data?.user));
       }

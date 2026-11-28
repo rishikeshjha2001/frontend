@@ -132,7 +132,7 @@ export default function PartnerVerificationDetail() {
   const isPending = !isVerified && !isRejected;
 
   return (
-    <div className="min-h-screen bg-[#07090e] text-zinc-200 p-4 sm:p-6 lg:p-10 font-sans relative overflow-x-hidden">
+    <div className="space-y-8 text-zinc-200 font-sans relative pb-12">
       {/* Background glow effects */}
       <div className="fixed top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-rose-600/10 blur-[140px] pointer-events-none" />
       <div className="fixed top-[40%] right-[-10%] w-[500px] h-[500px] rounded-full bg-amber-500/10 blur-[150px] pointer-events-none" />

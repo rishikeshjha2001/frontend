@@ -2,6 +2,7 @@
 
 import React, { ReactNode, useEffect, Suspense } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
+import { getStoredAuthToken } from '@/lib/api-client';
 import { Toaster } from 'sonner';
 import { useSearchParams } from 'next/navigation';
 import FloatingConcierge from './FloatingConcierge';
@@ -14,8 +15,12 @@ if (typeof window !== 'undefined' && !(window as any).__happylokam_fetch_patched
       const url = typeof input === 'string' ? input : (input instanceof Request ? input.url : input.toString());
       // Only target backend APIs, never internal Next.js assets
       if (!url.includes('_next') && (url.includes('api.happylokam.com') || url.includes('/api/v1/') || url.startsWith('/api/v1'))) {
-        const token = localStorage.getItem('token');
+        const token = getStoredAuthToken();
         const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : {}));
+        const existingAuth = headers.get('Authorization')?.trim();
+        if (existingAuth === 'Bearer null' || existingAuth === 'Bearer undefined') {
+          headers.delete('Authorization');
+        }
         if (token && !headers.has('Authorization')) {
           headers.set('Authorization', `Bearer ${token}`);
         }

@@ -80,7 +80,7 @@ export default function AdminAnnouncementsPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
@@ -91,7 +91,7 @@ export default function AdminAnnouncementsPage() {
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-rose-600 text-white rounded-md hover:bg-rose-700 transition-colors"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-rose-600 text-white rounded-md hover:bg-rose-700 transition-colors w-full sm:w-auto text-sm font-medium"
         >
           <Plus className="w-4 h-4" />
           Create Announcement
@@ -100,7 +100,7 @@ export default function AdminAnnouncementsPage() {
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[700px] text-left border-collapse">
             <thead>
               <tr className="bg-gray-50 text-gray-500 text-sm border-b border-gray-100">
                 <th className="p-4 font-medium">Title</th>

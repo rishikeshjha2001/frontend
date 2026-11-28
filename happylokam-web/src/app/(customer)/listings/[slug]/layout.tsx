@@ -9,7 +9,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { slug } = await params;
     const apiBase = process.env.NEXT_PUBLIC_API_URL || 'https://happylokam.com';
     // Fetch listing data to generate dynamic SEO
-    const res = await fetch(`${apiBase}/api/v1/listings/${slug}`, { next: { revalidate: 60 } });
+    const res = await fetch(`${apiBase}/api/v1/listings/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
+    if (!res.ok) {
+      return {
+        title: 'Service Listing | happylokam',
+        description: 'Discover premium celebration services on happylokam.',
+      };
+    }
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return {
+        title: 'Service Listing | happylokam',
+        description: 'Discover premium celebration services on happylokam.',
+      };
+    }
     const data = await res.json();
     
     if (data.success && data.data) {

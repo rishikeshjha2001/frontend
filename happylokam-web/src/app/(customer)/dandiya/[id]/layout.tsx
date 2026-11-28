@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
           // OpenGraph requires public HTTP(S) image URL, not raw base64 data URLs
           const ogImageUrl = (event.imageUrl && event.imageUrl.startsWith('http')) 
             ? event.imageUrl 
-            : 'https://images.unsplash.com/photo-1605808360022-d8f1618684cb?q=80&w=1600';
+            : '/og-image.jpg';
 
           return {
             title: `${event.title} - Book Tickets | happylokam`,

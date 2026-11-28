@@ -43,17 +43,17 @@ export default function ReferralsAdmin() {
   );
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white p-6 md:p-10">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="space-y-8 text-white pb-12">
+      <div className="space-y-8">
         
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Partner Referrals & QR Portal</h1>
-          <p className="text-zinc-400 mt-1">Track partner invite trees, customer bookings via referral codes, and distributed rewards in real-time.</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Partner Referrals & QR Portal</h1>
+          <p className="text-zinc-400 mt-1 text-xs sm:text-sm">Track partner invite trees, customer bookings via referral codes, and distributed rewards in real-time.</p>
         </div>
 
         {/* KPIs */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -123,20 +123,20 @@ export default function ReferralsAdmin() {
         </div>
 
         {/* Search */}
-        <div className="relative max-w-md">
+        <div className="relative w-full sm:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
           <input 
             type="text" 
             placeholder="Search partners, codes, or HLP IDs..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-black border border-white/10 text-white rounded-xl pl-10 pr-4 py-3 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            className="w-full bg-black/60 border border-white/10 text-white rounded-xl pl-10 pr-4 py-2.5 text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
           />
         </div>
 
         {/* Table */}
         <div className="overflow-x-auto rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-xl">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[850px] text-left border-collapse">
             <thead>
               <tr className="border-b border-white/10 bg-black/40">
                 <th className="p-4 font-medium text-zinc-400">Partner & HLP ID</th>

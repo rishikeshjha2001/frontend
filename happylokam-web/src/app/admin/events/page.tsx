@@ -226,18 +226,18 @@ export default function EventsAdmin() {
   );
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white p-6 md:p-10">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="space-y-6 pb-12 text-white">
+      <div className="space-y-6">
         
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Events Management</h1>
-            <p className="text-zinc-400 mt-1">Create and manage your platform events.</p>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Events Management</h1>
+            <p className="text-zinc-400 mt-1 text-xs sm:text-sm">Create and manage your platform events.</p>
           </div>
           <button 
             onClick={() => handleOpenModal()}
-            className="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl transition-colors font-medium"
+            className="flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl transition-colors font-medium w-full sm:w-auto text-sm"
           >
             <Plus className="w-5 h-5" />
             Create Event
@@ -245,20 +245,20 @@ export default function EventsAdmin() {
         </div>
 
         {/* Search */}
-        <div className="relative max-w-md">
+        <div className="relative w-full sm:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
           <input 
             type="text" 
             placeholder="Search events..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-black border border-white/10 text-white rounded-xl pl-10 pr-4 py-3 focus:ring-1 focus:ring-rose-500 focus:border-rose-500 outline-none"
+            className="w-full bg-black/60 border border-white/10 text-white rounded-xl pl-10 pr-4 py-2.5 text-sm focus:ring-1 focus:ring-rose-500 focus:border-rose-500 outline-none"
           />
         </div>
 
         {/* Table */}
         <div className="overflow-x-auto rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-xl">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[750px] text-left border-collapse">
             <thead>
               <tr className="border-b border-white/10 bg-black/40">
                 <th className="p-4 font-medium text-zinc-400">Title</th>

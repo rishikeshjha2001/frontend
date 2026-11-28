@@ -45,8 +45,8 @@ export default function Recommendations({ userId }: { userId: string }) {
               <h3 className="font-semibold text-lg text-gray-900 truncate">{venue.name}</h3>
               <p className="text-gray-500 text-sm mt-1">{venue.location}</p>
               <div className="mt-4 flex items-center justify-between">
-                <span className="font-bold text-rose-600">₹{(venue.price / 100).toLocaleString()} <span className="text-sm text-gray-500 font-normal">/ day</span></span>
-                <button className="px-4 py-2 bg-rose-50 text-rose-600 rounded-lg text-sm font-medium hover:bg-rose-100 transition-colors">View</button>
+                <span className="font-bold text-rose-600">₹{Number(venue.price || 0).toLocaleString('en-IN')} <span className="text-sm text-gray-500 font-normal">/ day</span></span>
+                <a href={`/listings/${venue.id}`} className="px-4 py-2 bg-rose-50 text-rose-600 rounded-lg text-sm font-medium hover:bg-rose-100 transition-colors">View</a>
               </div>
             </div>
           </div>

@@ -150,7 +150,13 @@ export default function EventCheckoutPage() {
           <div className="lg:col-span-2 space-y-6">
             <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100">
               <div className="flex gap-6 flex-col md:flex-row">
-                <img src={eventData.imageUrl || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80'} alt={eventData.title} className="w-full md:w-48 h-48 object-cover rounded-2xl shadow-sm" />
+                {eventData.imageUrl ? (
+                  <img src={eventData.imageUrl} alt={eventData.title} className="w-full md:w-48 h-48 object-cover rounded-2xl shadow-sm" />
+                ) : (
+                  <div className="w-full md:w-48 h-48 rounded-2xl shadow-sm bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-400 shrink-0">
+                    No photo uploaded
+                  </div>
+                )}
                 <div>
                   <div className="inline-block px-3 py-1 bg-rose-100 text-rose-600 font-bold text-xs rounded-full mb-3 uppercase tracking-wider">
                     {eventData.category || 'Event'}

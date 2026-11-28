@@ -18,17 +18,11 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { PARTNER_CATEGORIES } from '@/constants/partnerTaxonomy';
+import { PartnerClassificationSection } from '@/components/PartnerClassificationSection';
+import { authFetch } from '@/lib/auth-fetch';
 
-const CATEGORIES = [
-  { id: 'VENUE', label: '🏰 Banquet Hall / Venue' },
-  { id: 'CATERING', label: '🍽️ Food & Catering' },
-  { id: 'DECORATION', label: '🌸 Stage & Theme Decor' },
-  { id: 'DJ_MUSIC', label: '🎶 DJ, Sound & Lights' },
-  { id: 'PHOTOGRAPHY', label: '📸 Photography & Video' },
-  { id: 'MAKEUP', label: '💄 Bridal Makeup & Mehndi' },
-  { id: 'PRIEST_PANDIT', label: '🪔 Vedic Priest & Pandit' },
-  { id: 'OTHER', label: '✨ Other Celebration Service' },
-];
+const CATEGORIES = PARTNER_CATEGORIES.map((c) => ({ id: c.id, label: `${c.icon} ${c.label}` }));
 
 const CELEBRATION_TYPES = [
   { id: 'BACHELOR_PARTY', label: '🎉 Bachelor / Bachelorette Party', icon: '🎉' },
@@ -77,10 +71,7 @@ const LISTING_PRESETS = [
         HALDI_SANGEET: { baseHallPrice: '22000', pricePerPlateVeg: '800', pricePerPlateNonVeg: '1100' },
         ANNIVERSARY: { baseHallPrice: '18000', pricePerPlateVeg: '700', pricePerPlateNonVeg: '1000' },
       },
-      images: [
-        'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=800&q=80',
-      ],
+      images: [],
     },
   },
   {
@@ -97,9 +88,7 @@ const LISTING_PRESETS = [
       pricePerPlateVeg: '750',
       pricePerPlateNonVeg: '1050',
       cateringCuisines: ['North Indian', 'South Indian', 'Mughlai', 'Live Chaat', 'Desserts'],
-      images: [
-        'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=800&q=80',
-      ],
+      images: [],
     },
   },
   {
@@ -120,9 +109,7 @@ const LISTING_PRESETS = [
       photoAlbumPages: '40 Sheets (80 Pages)',
       photoHas4kTeaser: true,
       photoHasDrone: true,
-      images: [
-        'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=800&q=80',
-      ],
+      images: [],
     },
   },
   {
@@ -142,9 +129,7 @@ const LISTING_PRESETS = [
       djIncludedHours: '4 Hours',
       djColdPyroPrice: '4000',
       djDryIcePrice: '5000',
-      images: [
-        'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=800&q=80',
-      ],
+      images: [],
     },
   },
   {
@@ -163,9 +148,7 @@ const LISTING_PRESETS = [
       decorFloralType: 'Fresh Exotic Flowers',
       decorStageDimensions: '24 ft × 12 ft Stage Backdrop',
       decorHasNeonSign: true,
-      images: [
-        'https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=800&q=80',
-      ],
+      images: [],
     },
   },
   {
@@ -183,9 +166,7 @@ const LISTING_PRESETS = [
       pricePerPlateNonVeg: '0',
       makeupTechnique: 'HD Bridal Makeup',
       makeupFamilyRate: '2500',
-      images: [
-        'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=800&q=80',
-      ],
+      images: [],
     },
   },
 ];
@@ -203,6 +184,7 @@ export default function NewListingPage() {
     name: '',
     category: 'VENUE',
     subCategory: '',
+    tags: [] as string[],
     description: '',
     city: 'Patna',
     location: '',
@@ -212,6 +194,8 @@ export default function NewListingPage() {
     price: '25000',
     minGuests: '1',
     maxGuests: '500',
+    venueBookingMode: 'BOTH' as 'PER_PLATE' | 'FULL_VENUE' | 'BOTH',
+    hallIncludedWithPlates: true,
     pricePerPlateVeg: '750',
     pricePerPlateNonVeg: '1050',
     baseHallPrice: '25000',
@@ -261,7 +245,7 @@ export default function NewListingPage() {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const res = await fetch('/api/v1/auth/me', { credentials: 'include' });
+        const res = await authFetch('/api/v1/auth/me');
         if (!res.ok) throw new Error('Auth failed');
         const data = await res.json();
         setPartnerId(data.user.id);
@@ -272,7 +256,55 @@ export default function NewListingPage() {
     fetchUser();
   }, []);
 
-  const handleNext = () => setStep((s) => Math.min(5, s + 1));
+  const handleNext = () => {
+    if (step === 1) {
+      if (!formData.name.trim()) {
+        toast.error('Please enter your venue or service name.');
+        return;
+      }
+      if (!formData.city.trim()) {
+        toast.error('Please specify your service city.');
+        return;
+      }
+    } else if (step === 2) {
+      if (!formData.location.trim()) {
+        toast.error('Please enter your street address or landmark.');
+        return;
+      }
+    } else if (step === 3) {
+      if (formData.category === 'VENUE') {
+        const hall = parseFloat(formData.baseHallPrice || '0');
+        const veg = parseFloat(formData.pricePerPlateVeg || '0');
+        const nonVeg = parseFloat(formData.pricePerPlateNonVeg || '0');
+        if (formData.venueBookingMode === 'FULL_VENUE' && (!Number.isFinite(hall) || hall <= 0)) {
+          toast.error('Please enter a valid Full Venue Rental price greater than ₹0.');
+          return;
+        }
+        if (formData.venueBookingMode === 'PER_PLATE' && veg <= 0 && nonVeg <= 0) {
+          toast.error('Please enter a valid Veg or Non-Veg per-plate rate.');
+          return;
+        }
+        if (formData.venueBookingMode === 'BOTH' && hall <= 0 && veg <= 0 && nonVeg <= 0) {
+          toast.error('Please enter venue hall rent or per-plate catering rates.');
+          return;
+        }
+      } else if (formData.category === 'CATERING') {
+        const veg = parseFloat(formData.pricePerPlateVeg || '0');
+        const nonVeg = parseFloat(formData.pricePerPlateNonVeg || '0');
+        if (veg <= 0 && nonVeg <= 0) {
+          toast.error('Please enter at least one Veg or Non-Veg per-plate catering rate.');
+          return;
+        }
+      } else {
+        const base = parseFloat(formData.price || '0');
+        if (!Number.isFinite(base) || base <= 0) {
+          toast.error('Please enter a valid package starting price greater than ₹0.');
+          return;
+        }
+      }
+    }
+    setStep((s) => Math.min(5, s + 1));
+  };
   const handlePrev = () => setStep((s) => Math.max(1, s - 1));
 
   const toggleCelebration = (id: string) => {
@@ -360,26 +392,30 @@ export default function NewListingPage() {
       if (!base64Data) continue;
 
       try {
-        const uploadRes = await fetch('/api/v1/upload', {
+        const uploadRes = await authFetch('/api/v1/upload', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
           body: JSON.stringify({ image: base64Data }),
         });
 
         if (uploadRes.ok) {
           const resJson = await uploadRes.json();
-          const uploadedUrl = resJson.url || resJson.relativePath || base64Data;
+          const uploadedUrl = resJson.url || resJson.relativePath;
+          if (!uploadedUrl) {
+            toast.error(`Upload server did not return a URL for "${file.name}".`);
+            continue;
+          }
           setFormData((prev) => ({
             ...prev,
             images: [...prev.images, uploadedUrl],
           }));
           toast.success(`Uploaded ${file.name}`);
         } else {
-          setFormData((prev) => ({ ...prev, images: [...prev.images, base64Data] }));
+          const errData = await uploadRes.json().catch(() => ({}));
+          toast.error(errData.error || `Failed to upload "${file.name}". Please retry.`);
         }
-      } catch (uploadErr) {
-        setFormData((prev) => ({ ...prev, images: [...prev.images, base64Data] }));
+      } catch (uploadErr: any) {
+        toast.error(uploadErr?.message || `Network error uploading "${file.name}".`);
       }
     }
     setUploadingImage(false);
@@ -397,12 +433,17 @@ export default function NewListingPage() {
     }
     setLoading(true);
     try {
+      if (!formData.images || formData.images.length === 0) {
+        toast.error('Please upload at least 1 real photo of your venue or service.');
+        return;
+      }
+
       const numericCelebPricing: Record<string, any> = {};
       Object.entries(formData.celebrationPricing).forEach(([k, v]) => {
         numericCelebPricing[k] = {
-          baseHallPrice: v.baseHallPrice ? parseFloat(v.baseHallPrice) : undefined,
-          pricePerPlateVeg: v.pricePerPlateVeg ? parseFloat(v.pricePerPlateVeg) : undefined,
-          pricePerPlateNonVeg: v.pricePerPlateNonVeg ? parseFloat(v.pricePerPlateNonVeg) : undefined,
+          baseHallPrice: formData.category === 'VENUE' && v.baseHallPrice ? parseFloat(v.baseHallPrice) : undefined,
+          pricePerPlateVeg: (formData.category === 'VENUE' || formData.category === 'CATERING') && v.pricePerPlateVeg ? parseFloat(v.pricePerPlateVeg) : undefined,
+          pricePerPlateNonVeg: (formData.category === 'VENUE' || formData.category === 'CATERING') && v.pricePerPlateNonVeg ? parseFloat(v.pricePerPlateNonVeg) : undefined,
         };
       });
 
@@ -412,18 +453,39 @@ export default function NewListingPage() {
       let bHall: number | null = null;
 
       if (formData.category === 'VENUE') {
-        bHall = formData.baseHallPrice ? parseFloat(formData.baseHallPrice) : 25000;
-        pVeg = formData.pricePerPlateVeg ? parseFloat(formData.pricePerPlateVeg) : 750;
-        pNonVeg = formData.pricePerPlateNonVeg ? parseFloat(formData.pricePerPlateNonVeg) : 1050;
-        effectivePrice = bHall > 0 ? bHall : pVeg * (parseInt(formData.minGuests) || 50);
+        const parsedHall = formData.baseHallPrice ? parseFloat(formData.baseHallPrice) : 0;
+        const parsedVeg = formData.pricePerPlateVeg ? parseFloat(formData.pricePerPlateVeg) : 0;
+        const parsedNonVeg = formData.pricePerPlateNonVeg ? parseFloat(formData.pricePerPlateNonVeg) : 0;
+        const minG = parseInt(formData.minGuests) || 50;
+        if (formData.venueBookingMode === 'FULL_VENUE') {
+          bHall = parsedHall;
+          pVeg = 0;
+          pNonVeg = 0;
+          effectivePrice = bHall;
+        } else if (formData.venueBookingMode === 'PER_PLATE') {
+          bHall = formData.hallIncludedWithPlates ? 0 : parsedHall;
+          pVeg = parsedVeg;
+          pNonVeg = parsedNonVeg;
+          effectivePrice = (pVeg || pNonVeg) * minG + bHall;
+        } else {
+          bHall = parsedHall;
+          pVeg = parsedVeg;
+          pNonVeg = parsedNonVeg;
+          effectivePrice = bHall > 0 ? bHall : (pVeg || pNonVeg) * minG;
+        }
       } else if (formData.category === 'CATERING') {
-        pVeg = formData.pricePerPlateVeg ? parseFloat(formData.pricePerPlateVeg) : 650;
-        pNonVeg = formData.pricePerPlateNonVeg ? parseFloat(formData.pricePerPlateNonVeg) : 850;
+        pVeg = formData.pricePerPlateVeg ? parseFloat(formData.pricePerPlateVeg) : 0;
+        pNonVeg = formData.pricePerPlateNonVeg ? parseFloat(formData.pricePerPlateNonVeg) : 0;
         bHall = 0;
-        effectivePrice = pVeg * (parseInt(formData.minGuests) || 50);
+        effectivePrice = (pVeg || pNonVeg) * (parseInt(formData.minGuests) || 50);
       } else {
         bHall = 0;
-        effectivePrice = Number(formData.price || 15000);
+        effectivePrice = Number(formData.price || 0);
+      }
+
+      if (!Number.isFinite(effectivePrice) || effectivePrice <= 0) {
+        toast.error('Please enter valid pricing greater than ₹0 before publishing.');
+        return;
       }
 
       const payload = {
@@ -431,6 +493,7 @@ export default function NewListingPage() {
         name: formData.name.trim(),
         category: formData.category,
         subCategory: formData.subCategory.trim() || null,
+        tags: formData.tags || [],
         description: formData.description.trim(),
         city: formData.city.trim(),
         location: formData.location.trim() || formData.city.trim(),
@@ -449,6 +512,10 @@ export default function NewListingPage() {
         amenitiesPolicy: {
           ...formData.amenities,
           category: formData.category,
+          subCategory: formData.subCategory.trim() || undefined,
+          tags: formData.tags || [],
+          venueBookingMode: formData.category === 'VENUE' ? formData.venueBookingMode : undefined,
+          hallIncludedWithPlates: formData.category === 'VENUE' ? formData.hallIncludedWithPlates : undefined,
           cuisines: formData.cateringCuisines,
           photoTeamSize: formData.photoTeamSize,
           photoAlbumPages: formData.photoAlbumPages,
@@ -475,10 +542,9 @@ export default function NewListingPage() {
         images: formData.images.filter(Boolean),
       };
 
-      const res = await fetch('/api/v1/listings', {
+      const res = await authFetch('/api/v1/listings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify(payload),
       });
 
@@ -570,33 +636,15 @@ export default function NewListingPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Category *</label>
-                <select
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full px-4 py-2.5 border rounded-xl focus:ring-2 focus:ring-rose-500 outline-none bg-white font-medium"
-                >
-                  {CATEGORIES.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Theme / Specialization</label>
-                <input
-                  type="text"
-                  value={formData.subCategory}
-                  onChange={(e) => setFormData({ ...formData, subCategory: e.target.value })}
-                  className="w-full px-4 py-2.5 border rounded-xl focus:ring-2 focus:ring-rose-500 outline-none"
-                  placeholder="e.g. Luxury AC Indoor Hall & Lawn"
-                />
-              </div>
-            </div>
+            <PartnerClassificationSection
+              category={formData.category}
+              subCategory={formData.subCategory}
+              tags={formData.tags}
+              onCategoryChange={(cat) => setFormData({ ...formData, category: cat })}
+              onSubCategoryChange={(sub) => setFormData({ ...formData, subCategory: sub })}
+              onTagsChange={(tags) => setFormData({ ...formData, tags })}
+              theme="light"
+            />
 
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-1">City / Region *</label>
@@ -700,42 +748,96 @@ export default function NewListingPage() {
 
             {/* Category-Specific Pricing Block */}
             {formData.category === 'VENUE' && (
-              <div className="bg-rose-50/50 border border-rose-100 p-4 rounded-xl space-y-3">
-                <h3 className="text-sm font-bold text-gray-900">Banquet & Hall Base Pricing</h3>
+              <div className="bg-rose-50/50 border border-rose-100 p-4 rounded-xl space-y-4">
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900">Venue Booking Mode &amp; Pricing Model</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">Choose how customers can reserve your venue (Per-Plate, Full Venue Rental, or Both).</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {([
+                    { id: 'PER_PLATE', title: '🍽️ Per-Plate Only', desc: 'Customers pay per plate' },
+                    { id: 'FULL_VENUE', title: '🏛️ Full Venue Only', desc: 'Space / full-day rental' },
+                    { id: 'BOTH', title: '⚡ Both Options', desc: 'Customer chooses mode' },
+                  ] as const).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          venueBookingMode: m.id,
+                          hallIncludedWithPlates: m.id === 'PER_PLATE' ? true : prev.hallIncludedWithPlates,
+                        }))
+                      }
+                      className={`p-3 rounded-xl border text-left transition ${
+                        formData.venueBookingMode === m.id
+                          ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                          : 'bg-white text-gray-700 border-gray-200 hover:border-rose-300'
+                      }`}
+                    >
+                      <div className="text-xs font-bold">{m.title}</div>
+                      <div className={`text-[10px] mt-0.5 ${formData.venueBookingMode === m.id ? 'text-rose-100' : 'text-gray-500'}`}>{m.desc}</div>
+                    </button>
+                  ))}
+                </div>
+
+                {formData.venueBookingMode !== 'FULL_VENUE' && (
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-gray-800 cursor-pointer bg-white px-3 py-2 rounded-lg border border-gray-200">
+                    <input
+                      type="checkbox"
+                      checked={formData.hallIncludedWithPlates}
+                      onChange={(e) => setFormData({ ...formData, hallIncludedWithPlates: e.target.checked })}
+                      className="accent-rose-600 w-4 h-4"
+                    />
+                    <span>Hall rental is FREE / complimentary with Per-Plate booking</span>
+                  </label>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">Base Hall Rental (₹)</label>
-                    <input
-                      type="number"
-                      value={formData.baseHallPrice}
-                      onChange={(e) => setFormData({ ...formData, baseHallPrice: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg bg-white text-sm focus:ring-1 focus:ring-rose-500 font-semibold"
-                      placeholder="25000"
-                    />
-                    <span className="text-[10px] text-gray-500">₹0 if complimentary with food</span>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">Veg Price / Plate (₹) *</label>
-                    <input
-                      type="number"
-                      value={formData.pricePerPlateVeg}
-                      onChange={(e) => setFormData({ ...formData, pricePerPlateVeg: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg bg-white text-sm focus:ring-1 focus:ring-rose-500 font-semibold text-emerald-700"
-                      placeholder="750"
-                    />
-                    <span className="text-[10px] text-gray-500">Pure Veg plate price</span>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">Non-Veg Price / Plate (₹)</label>
-                    <input
-                      type="number"
-                      value={formData.pricePerPlateNonVeg}
-                      onChange={(e) => setFormData({ ...formData, pricePerPlateNonVeg: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg bg-white text-sm focus:ring-1 focus:ring-rose-500 font-semibold text-rose-700"
-                      placeholder="1050"
-                    />
-                    <span className="text-[10px] text-gray-500">Non-Veg plate price</span>
-                  </div>
+                  {(formData.venueBookingMode !== 'PER_PLATE' || !formData.hallIncludedWithPlates) && (
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        {formData.venueBookingMode === 'FULL_VENUE' ? 'Full Venue Rental / Day (₹) *' : 'Base Hall Rental (₹)'}
+                      </label>
+                      <input
+                        type="number"
+                        value={formData.baseHallPrice}
+                        onChange={(e) => setFormData({ ...formData, baseHallPrice: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg bg-white text-sm focus:ring-1 focus:ring-rose-500 font-semibold"
+                        placeholder={formData.venueBookingMode === 'FULL_VENUE' ? '50000' : '25000'}
+                      />
+                      <span className="text-[10px] text-gray-500">
+                        {formData.venueBookingMode === 'FULL_VENUE' ? 'Standalone venue / lawn charge' : '₹0 if complimentary with food'}
+                      </span>
+                    </div>
+                  )}
+                  {formData.venueBookingMode !== 'FULL_VENUE' && (
+                    <>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-700 mb-1">Veg Price / Plate (₹) *</label>
+                        <input
+                          type="number"
+                          value={formData.pricePerPlateVeg}
+                          onChange={(e) => setFormData({ ...formData, pricePerPlateVeg: e.target.value })}
+                          className="w-full px-3 py-2 border rounded-lg bg-white text-sm focus:ring-1 focus:ring-rose-500 font-semibold text-emerald-700"
+                          placeholder="750"
+                        />
+                        <span className="text-[10px] text-gray-500">Pure Veg plate price</span>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-700 mb-1">Non-Veg Price / Plate (₹)</label>
+                        <input
+                          type="number"
+                          value={formData.pricePerPlateNonVeg}
+                          onChange={(e) => setFormData({ ...formData, pricePerPlateNonVeg: e.target.value })}
+                          className="w-full px-3 py-2 border rounded-lg bg-white text-sm focus:ring-1 focus:ring-rose-500 font-semibold text-rose-700"
+                          placeholder="1050"
+                        />
+                        <span className="text-[10px] text-gray-500">Non-Veg plate price</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -1695,15 +1797,40 @@ export default function NewListingPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Starting / Base Price (₹) *</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                {formData.category === 'VENUE' || formData.category === 'CATERING'
+                  ? 'Computed Card Starting Price (₹)'
+                  : 'Starting / Base Price (₹) *'}
+              </label>
               <input
                 type="number"
-                value={formData.price}
+                readOnly={formData.category === 'VENUE' || formData.category === 'CATERING'}
+                value={
+                  formData.category === 'VENUE'
+                    ? String(
+                        formData.venueBookingMode === 'FULL_VENUE'
+                          ? (parseFloat(formData.baseHallPrice || '0') || 0)
+                          : formData.venueBookingMode === 'PER_PLATE'
+                          ? ((parseFloat(formData.pricePerPlateVeg || formData.pricePerPlateNonVeg || '0') || 0) * (parseInt(formData.minGuests || '50') || 50) + (formData.hallIncludedWithPlates ? 0 : (parseFloat(formData.baseHallPrice || '0') || 0)))
+                          : ((parseFloat(formData.baseHallPrice || '0') || 0) > 0
+                              ? (parseFloat(formData.baseHallPrice || '0') || 0)
+                              : (parseFloat(formData.pricePerPlateVeg || formData.pricePerPlateNonVeg || '0') || 0) * (parseInt(formData.minGuests || '50') || 50))
+                      )
+                    : formData.category === 'CATERING'
+                    ? String((parseFloat(formData.pricePerPlateVeg || formData.pricePerPlateNonVeg || '0') || 0) * (parseInt(formData.minGuests || '50') || 50))
+                    : formData.price
+                }
                 onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                className="w-full px-4 py-2.5 border rounded-xl focus:ring-2 focus:ring-rose-500 outline-none text-lg font-bold text-gray-900"
+                className={`w-full px-4 py-2.5 border rounded-xl focus:ring-2 focus:ring-rose-500 outline-none text-lg font-bold text-gray-900 ${
+                  formData.category === 'VENUE' || formData.category === 'CATERING' ? 'bg-gray-100 cursor-not-allowed' : ''
+                }`}
                 placeholder="e.g. 25000"
               />
-              <p className="text-xs text-gray-400 mt-1">Starting base package price displayed on cards in exploration feeds.</p>
+              <p className="text-xs text-gray-400 mt-1">
+                {formData.category === 'VENUE' || formData.category === 'CATERING'
+                  ? 'Automatically calculated from your Step 3 Hall / Per-Plate rates and minimum guests.'
+                  : 'Starting base package price displayed on cards in exploration feeds.'}
+              </p>
             </div>
 
             <div>

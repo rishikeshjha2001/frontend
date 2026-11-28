@@ -96,11 +96,15 @@ export default function EngagementsPage() {
                   className="rounded-2xl bg-white border border-gray-100 shadow-sm hover:shadow-xl hover:shadow-rose-600/5 transition-all duration-300 flex flex-col justify-between overflow-hidden group"
                 >
                   <div className="relative h-52 bg-gray-100 overflow-hidden">
-                    <img
-                      src={v.images?.[0] || v.image || '/og-image.jpg'}
-                      alt={v.title || v.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
+                    {(v.images?.[0] || v.image) ? (
+                      <img
+                        src={v.images?.[0] || v.image}
+                        alt={v.title || v.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-400">No photo uploaded</div>
+                    )}
                     <div className="absolute top-3 left-3">
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-white/95 text-rose-700 shadow-sm">
                         <Sparkles className="w-3.5 h-3.5 text-rose-600" />

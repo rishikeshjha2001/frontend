@@ -10,26 +10,35 @@ import { apiClient } from '@/lib/api-client';
 
 export default function CustomerProfile() {
   const [activeTab, setActiveTab] = useState('bookings');
-  const { user, logout } = useAuth();
+  const { user, isLoading: authLoading, logout } = useAuth();
   const router = useRouter();
   const [eventBookings, setEventBookings] = useState<any[]>([]);
   const [serviceBookings, setServiceBookings] = useState<any[]>([]);
+  const [sectionBookings, setSectionBookings] = useState<any[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(true);
 
   React.useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace('/login?redirect=/dashboard');
+      return;
+    }
     if (user && activeTab === 'bookings') {
       const fetchBookings = async () => {
         try {
-          const [eventRes, serviceRes]: any = await Promise.all([
-            apiClient.get('/events/my/bookings'),
-            apiClient.get('/bookings/my')
+          const [eventRes, serviceRes, secRes]: any = await Promise.all([
+            apiClient.get('/events/my/bookings').catch(() => null),
+            apiClient.get('/bookings/my').catch(() => null),
+            apiClient.get('/sections/bookings/my').catch(() => null),
           ]);
-          
+
           if (eventRes?.success && eventRes?.data) {
             setEventBookings(eventRes.data);
           }
           if (serviceRes?.success && serviceRes?.data) {
             setServiceBookings(serviceRes.data);
+          }
+          if (secRes?.success && Array.isArray(secRes?.data)) {
+            setSectionBookings(secRes.data);
           }
         } catch (e: any) {
           console.error("Bookings API Error:", e);
@@ -39,9 +48,9 @@ export default function CustomerProfile() {
       };
       fetchBookings();
     }
-  }, [user, activeTab]);
+  }, [user, authLoading, activeTab, router]);
 
-  if (!user) {
+  if (authLoading || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin w-8 h-8 border-4 border-rose-500 border-t-transparent rounded-full" />
@@ -57,7 +66,7 @@ export default function CustomerProfile() {
   return (
     <div className="min-h-screen bg-slate-50 pt-24 pb-20 font-sans">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Profile Header */}
         <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-rose-100 flex flex-col md:flex-row items-center gap-8 mb-8">
           <div className="w-32 h-32 bg-rose-100 rounded-full flex items-center justify-center border-4 border-white shadow-lg overflow-hidden shrink-0">
@@ -73,16 +82,19 @@ export default function CustomerProfile() {
               <MapPin className="w-4 h-4" /> {(user as any).phone ? (user as any).phone : 'India'}
             </p>
             <div className="flex flex-wrap justify-center md:justify-start gap-3">
-              <button className="px-5 py-2 bg-rose-50 text-rose-600 rounded-full font-bold text-sm hover:bg-rose-100 transition-colors">Edit Profile</button>
-              <button className="px-5 py-2 bg-slate-100 text-slate-600 rounded-full font-bold text-sm hover:bg-slate-200 transition-colors flex items-center gap-2">
+              <Link href="/profile" className="px-5 py-2 bg-rose-50 text-rose-600 rounded-full font-bold text-sm hover:bg-rose-100 transition-colors">Edit Profile</Link>
+              <Link href="/dashboard/settings" className="px-5 py-2 bg-slate-100 text-slate-600 rounded-full font-bold text-sm hover:bg-slate-200 transition-colors flex items-center gap-2">
                 <Settings className="w-4 h-4" /> Settings
-              </button>
+              </Link>
+              <Link href="/dashboard/bookings" className="px-5 py-2 bg-slate-900 text-white rounded-full font-bold text-sm hover:bg-slate-800 transition-colors">
+                Full Booking Passes ({eventBookings.length + serviceBookings.length + sectionBookings.length})
+              </Link>
             </div>
           </div>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-8">
-          
+
           {/* Sidebar Navigation */}
           <div className="w-full lg:w-72 shrink-0">
             <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 sticky top-28 space-y-2">
@@ -107,7 +119,7 @@ export default function CustomerProfile() {
             {activeTab === 'bookings' && (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-[2rem] p-8 shadow-sm border border-gray-100 min-h-[400px]">
                 <h2 className="text-2xl font-black font-playfair text-slate-900 mb-6">Upcoming Bookings</h2>
-                
+
                 {loadingBookings ? (
                   <div className="flex justify-center py-10"><div className="animate-spin w-8 h-8 border-4 border-rose-500 border-t-transparent rounded-full" /></div>
                 ) : eventBookings.length > 0 || serviceBookings.length > 0 ? (

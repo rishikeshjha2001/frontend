@@ -7,8 +7,9 @@ import { LayoutDashboard, Calendar, Settings, HelpCircle } from 'lucide-react';
 const navigation = [
   { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
   { name: 'My Bookings', href: '/dashboard/bookings', icon: Calendar },
-  { name: 'Profile Settings', href: '/dashboard/profile', icon: Settings },
-  { name: 'Support', href: '/dashboard/support', icon: HelpCircle },
+  { name: 'Profile', href: '/profile', icon: Settings },
+  { name: 'Settings', href: '/dashboard/settings', icon: Settings },
+  { name: 'Support', href: '/contact', icon: HelpCircle },
 ];
 
 export default function DashboardLayout({

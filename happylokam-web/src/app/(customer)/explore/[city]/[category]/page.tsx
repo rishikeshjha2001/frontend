@@ -19,9 +19,30 @@ export default function DynamicExplorePage({ params }: { params: { city: string;
       .then(data => {
         if (data?.success && data?.data) {
           // Client-side fallback filtering & enforce APPROVED only
+          const targetCat = params.category.toLowerCase().replace(/-/g, ' ');
+          const matchesCategory = (l: any) => {
+            const c = (l.category || '').toLowerCase();
+            const sub = (l.subCategory || '').toLowerCase();
+            const title = (l.title || l.name || '').toLowerCase();
+            const celeb = (Array.isArray(l.supportedCelebrations) ? l.supportedCelebrations : []).join(' ').toLowerCase();
+            if (targetCat.includes('venue') || targetCat.includes('banquet') || targetCat.includes('hall')) {
+              return c.includes('venue') || c.includes('hall') || title.includes('banquet') || title.includes('hall') || title.includes('lawn') || title.includes('resort');
+            }
+            if (targetCat.includes('wedding')) {
+              return celeb.includes('wedding') || c.includes('wedding') || title.includes('wedding') || c.includes('venue');
+            }
+            if (targetCat.includes('birthday')) {
+              return celeb.includes('birthday') || c.includes('birthday') || title.includes('birthday');
+            }
+            if (targetCat.includes('engagement')) {
+              return celeb.includes('engagement') || celeb.includes('roka') || title.includes('engagement');
+            }
+            return c.includes(targetCat) || sub.includes(targetCat) || title.includes(targetCat);
+          };
+
           const filtered = data.data.filter((l: any) => 
             l.city?.toLowerCase() === params.city.toLowerCase() &&
-            l.category?.toLowerCase() === params.category.toLowerCase().replace('-', ' ') &&
+            matchesCategory(l) &&
             l.status !== 'PENDING' // Enforce partner approval!
           );
           setListings(filtered.length > 0 ? filtered : (data.data.filter((l:any) => l.status !== 'PENDING')));
@@ -83,11 +104,17 @@ export default function DynamicExplorePage({ params }: { params: { city: string;
                   className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-slate-100 group cursor-pointer"
                 >
                   <div className="h-60 relative overflow-hidden bg-slate-200">
-                    <img 
-                      src={listing.images?.[0] || 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=800'} 
-                      alt={listing.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                    />
+                    {listing.images?.[0] || listing.image ? (
+                      <img 
+                        src={listing.images?.[0] || listing.image} 
+                        alt={listing.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-slate-800 flex items-center justify-center text-slate-500 text-xs font-bold">
+                        No Photo Uploaded
+                      </div>
+                    )}
                     <div className="absolute top-4 left-4 bg-white/95 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-slate-900 shadow-sm">
                       {listing.category || category}
                     </div>

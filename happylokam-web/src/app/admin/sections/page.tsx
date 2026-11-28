@@ -124,17 +124,7 @@ interface SectionBooking {
   };
 }
 
-const PRESET_IMAGES = [
-  { label: 'Royal Palace Mandap', url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Grand Banquet Ballroom', url: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Udaipur Heritage Haveli', url: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Live DJ Night & Concert', url: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Waterpark & Poolside Party', url: 'https://images.unsplash.com/photo-1573843981267-be1999ff37cd?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Desert Safari Camp', url: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Dandiya Garba Night', url: 'https://images.unsplash.com/photo-1533104816931-20fa691ff6ca?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Catering & Gourmet Feasts', url: 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Flower & Theme Decor', url: 'https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=800&q=80' },
-];
+const PRESET_IMAGES: Array<{ label: string; url: string }> = [];
 
 export default function AdminSectionsPage() {
   const [sections, setSections] = useState<CustomSection[]>([]);
@@ -448,10 +438,10 @@ export default function AdminSectionsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#07090e] text-zinc-100 p-4 sm:p-6 lg:p-8">
+    <div className="space-y-6 pb-12 text-zinc-100">
       {/* Page Header */}
-      <div className="max-w-7xl mx-auto mb-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-900/80 p-6 rounded-2xl border border-zinc-800 shadow-xl backdrop-blur-md">
+      <div className="space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-zinc-900/80 p-4 sm:p-6 rounded-2xl border border-zinc-800 shadow-xl backdrop-blur-md">
           <div>
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
@@ -569,7 +559,7 @@ export default function AdminSectionsPage() {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 border-b border-zinc-800/80 mt-6 pb-2">
+        <div className="flex items-center gap-2 border-b border-zinc-800/80 mt-6 pb-2 overflow-x-auto no-scrollbar whitespace-nowrap">
           <button
             onClick={() => setActiveTab('sections')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
@@ -901,7 +891,7 @@ export default function AdminSectionsPage() {
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
+                    <table className="w-full min-w-[850px] text-left border-collapse text-xs">
                       <thead>
                         <tr className="border-b border-zinc-800 text-zinc-400 uppercase tracking-wider text-[10px]">
                           <th className="py-3 px-4">Pass Code / Date</th>
@@ -1234,7 +1224,7 @@ export default function AdminSectionsPage() {
                     type="text"
                     value={categoryForm.image}
                     onChange={(e) => setCategoryForm({ ...categoryForm, image: e.target.value })}
-                    placeholder="https://images.unsplash.com/..."
+                    placeholder="https://api.happylokam.com/uploads/..."
                     required
                     className="w-full bg-black/60 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-white text-sm focus:border-indigo-500 focus:outline-none"
                   />

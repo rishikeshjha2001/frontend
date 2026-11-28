@@ -25,6 +25,10 @@ build/
 *.log
 *.tar.gz
 *.zip
+*.apk
+*.aab
+public/downloads/*.apk
+*/public/downloads/*.apk
 
 # OS files
 .DS_Store

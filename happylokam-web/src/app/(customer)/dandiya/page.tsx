@@ -35,14 +35,21 @@ export default function DandiyaFestivalHub() {
   const [activeCategory, setActiveCategory] = useState('All');
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
   
-  // Countdown Timer to Grand Navratri Dandiya Night
-  const [timeLeft, setTimeLeft] = useState({ days: 22, hours: 14, minutes: 35, seconds: 18 });
+  // Countdown Timer dynamically bound to next upcoming live event
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
-    const targetDate = new Date('2026-10-18T18:30:00Z').getTime();
-    const interval = setInterval(() => {
-      const now = new Date().getTime();
-      const difference = targetDate - now;
+    const futureTimes = events
+      .map((ev) => new Date(ev.date).getTime())
+      .filter((ts) => !isNaN(ts) && ts > Date.now())
+      .sort((a, b) => a - b);
+    const targetDate = futureTimes[0] || 0;
+    if (!targetDate) {
+      setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+      return;
+    }
+    const updateTick = () => {
+      const difference = targetDate - Date.now();
       if (difference > 0) {
         setTimeLeft({
           days: Math.floor(difference / (1000 * 60 * 60 * 24)),
@@ -51,9 +58,11 @@ export default function DandiyaFestivalHub() {
           seconds: Math.floor((difference % (1000 * 60)) / 1000),
         });
       }
-    }, 1000);
+    };
+    updateTick();
+    const interval = setInterval(updateTick, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [events]);
 
   // Fetch real events from production API
   useEffect(() => {
@@ -258,14 +267,15 @@ export default function DandiyaFestivalHub() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-6 sm:p-10">
               {/* Media Section */}
               <div className="lg:col-span-7 relative rounded-2xl overflow-hidden aspect-[16/10] group">
-                <img
-                  src={featuredEvent.imageUrl && featuredEvent.imageUrl.trim().length > 10 ? featuredEvent.imageUrl : 'https://images.unsplash.com/photo-1605808360022-d8f1618684cb?q=80&w=1200'}
-                  alt={featuredEvent.title}
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1605808360022-d8f1618684cb?q=80&w=1200';
-                  }}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                />
+                {featuredEvent.imageUrl && featuredEvent.imageUrl.trim().length > 10 ? (
+                  <img
+                    src={featuredEvent.imageUrl}
+                    alt={featuredEvent.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-rose-900 via-amber-900 to-slate-950" />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
                 <div className="absolute top-4 left-4 flex gap-2">
                   <span className="px-3.5 py-1.5 rounded-full bg-rose-600 text-white font-bold text-xs uppercase tracking-wider shadow-lg flex items-center gap-1.5">
@@ -463,14 +473,15 @@ export default function DandiyaFestivalHub() {
                   <div>
                     {/* Event Banner */}
                     <div className="aspect-[16/10] relative overflow-hidden">
-                      <img
-                        src={event.imageUrl && event.imageUrl.trim().length > 10 ? event.imageUrl : 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?q=80&w=800'}
-                        alt={event.title}
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?q=80&w=800';
-                        }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                      />
+                      {event.imageUrl && event.imageUrl.trim().length > 10 ? (
+                        <img
+                          src={event.imageUrl}
+                          alt={event.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-rose-950 via-purple-950 to-slate-950" />
+                      )}
                       <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent" />
 
                       {/* Badges */}

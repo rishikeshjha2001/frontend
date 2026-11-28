@@ -158,7 +158,7 @@ export default function ListingApprovalsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#050505] text-zinc-300 p-6 md:p-10 font-sans relative overflow-hidden">
+    <div className="space-y-8 text-zinc-300 font-sans relative pb-12">
       {/* Glow Effects */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-rose-600/10 blur-[130px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-600/10 blur-[130px] pointer-events-none" />
@@ -184,7 +184,7 @@ export default function ListingApprovalsPage() {
 
       <div className="max-w-7xl mx-auto space-y-8 relative z-10">
         {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white/5 p-6 rounded-2xl border border-white/10 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)]">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white/5 p-4 sm:p-6 rounded-2xl border border-white/10 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)]">
           <div>
             <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/60 tracking-tight flex items-center gap-3">
               <CheckSquare className="w-8 h-8 text-rose-500" />
@@ -252,7 +252,7 @@ export default function ListingApprovalsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-zinc-400">
+              <table className="w-full min-w-[850px] text-left text-sm text-zinc-400">
                 <thead className="bg-white/[0.03] text-xs font-semibold text-zinc-300 uppercase tracking-wider border-b border-white/10">
                   <tr>
                     <th className="px-6 py-4">Service Details</th>
@@ -269,11 +269,17 @@ export default function ListingApprovalsPage() {
                     <tr key={service.id} className="hover:bg-white/[0.02] transition">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={service.images?.[0] || '/og-image.jpg'}
-                            alt=""
-                            className="w-12 h-12 object-cover rounded-xl border border-white/10 shrink-0"
-                          />
+                          {service.images?.[0] ? (
+                            <img
+                              src={service.images[0]}
+                              alt=""
+                              className="w-12 h-12 object-cover rounded-xl border border-white/10 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-xl border border-white/10 shrink-0 bg-zinc-900 flex items-center justify-center text-[9px] text-zinc-500">
+                              N/A
+                            </div>
+                          )}
                           <div>
                             <div className="font-semibold text-white text-base">{service.name}</div>
                             <div className="text-xs text-zinc-400 line-clamp-1 mt-0.5">{service.description}</div>

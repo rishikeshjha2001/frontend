@@ -101,7 +101,7 @@ export default function SeoPage() {
 
       <div className="bg-black/40 border border-white/10 rounded-2xl overflow-hidden backdrop-blur-xl">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[700px] text-left text-sm">
             <thead className="bg-white/5 border-b border-white/10 text-gray-400">
               <tr>
                 <th className="px-6 py-4 font-medium">Path / Identifier</th>

@@ -68,8 +68,10 @@ export default function PartnerDashboard() {
     }
   };
 
-  const totalRevenue = bookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
-  const activeListingsCount = listings.filter(l => l.status === 'Active' || l.status === 'ACTIVE').length;
+  const totalRevenue = bookings
+    .filter((b) => ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(String(b.status || '').toUpperCase()))
+    .reduce((sum, b) => sum + (b.totalAmount || 0), 0);
+  const activeListingsCount = listings.filter((l) => ['Active', 'ACTIVE', 'APPROVED'].includes(l.status)).length;
   const pendingBookingsCount = bookings.filter(b => b.status === 'Pending' || b.status === 'PENDING').length;
 
   const referralLink = `https://happylokam.com/register?ref=${partner?.referralCode}`;

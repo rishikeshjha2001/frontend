@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import { toast } from 'sonner';
+import { authFetch } from '@/lib/auth-fetch';
+import { getStoredAuthToken } from '@/lib/api-client';
 
 export default function PartnerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -32,14 +34,12 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const res = await fetch('/api/v1/auth/me', {
-          credentials: 'include'
-        });
+        const res = await authFetch('/api/v1/auth/me');
         if (!res.ok) throw new Error('Failed to fetch user');
         const data = await res.json();
         if (data.user?.role !== 'PARTNER' && data.user?.role !== 'ADMIN' && data.user?.role !== 'SUPER_ADMIN') {
           toast.error('Partner access required. Please sign in with a partner account.');
-          router.push('/partner/login');
+          router.push('/login?role=partner');
           return;
         }
         setPartner(data.user);
@@ -55,14 +55,13 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
 
   const handleLogout = async () => {
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      await fetch('/api/v1/auth/logout', {
+      const token = getStoredAuthToken();
+      await authFetch('/api/v1/auth/logout', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
-        credentials: 'include'
       }).catch(() => {});
     } finally {
       if (typeof window !== 'undefined') {
@@ -116,7 +115,7 @@ export default function PartnerLayout({ children }: { children: React.ReactNode 
 
           <div className="px-6 py-4 border-t border-b border-gray-100">
             <p className="text-sm font-medium text-gray-900 truncate">
-              {partner?.firstName} {partner?.lastName}
+              {partner?.businessName || partner?.name || 'Partner Account'}
             </p>
             <p className="text-xs text-gray-500 truncate">{partner?.email}</p>
           </div>

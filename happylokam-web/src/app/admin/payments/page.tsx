@@ -173,38 +173,38 @@ export default function PaymentsPage() {
             Real-time Razorpay settlements, admission tickets, and celebration booking transactions with verified customer details.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-60 min-w-[200px]">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search user, phone, ID..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 pr-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-rose-500"
+              className="w-full pl-9 pr-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-rose-500"
             />
           </div>
           <button
             onClick={fetchPayments}
-            className="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white hover:bg-white/10 transition-colors"
+            className="flex items-center justify-center gap-2 px-3.5 py-2 bg-white/5 border border-white/10 rounded-xl text-white hover:bg-white/10 transition-colors text-xs font-semibold"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
           <button
             onClick={handleResetCreated}
             disabled={isResetting || stats.createdCount === 0}
-            className="flex items-center gap-2 px-4 py-2 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 hover:bg-rose-500/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium"
+            className="flex items-center justify-center gap-2 px-3.5 py-2 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 hover:bg-rose-500/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium"
             title="Prune abandoned CREATED checkout orders"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-3.5 h-3.5" />
             Reset Incomplete ({stats.createdCount})
           </button>
         </div>
       </div>
 
       {/* KPI Stats Cards - SUCCESSFUL REVENUE ONLY */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-black/40 border border-emerald-500/20 rounded-2xl p-5 backdrop-blur-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl" />
           <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
@@ -256,7 +256,7 @@ export default function PaymentsPage() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex gap-2 border-b border-white/10 pb-3">
+      <div className="flex gap-2 border-b border-white/10 pb-3 overflow-x-auto no-scrollbar whitespace-nowrap">
         {[
           { id: 'ALL', label: `All (${payments.length})` },
           { id: 'CAPTURED', label: `Successful (${stats.successfulCount})` },
@@ -279,7 +279,7 @@ export default function PaymentsPage() {
 
       <div className="bg-black/40 border border-white/10 rounded-2xl overflow-hidden backdrop-blur-xl">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[850px] text-left text-sm">
             <thead className="bg-white/5 border-b border-white/10 text-gray-400">
               <tr>
                 <th className="px-6 py-4 font-medium">Razorpay / Ticket ID</th>

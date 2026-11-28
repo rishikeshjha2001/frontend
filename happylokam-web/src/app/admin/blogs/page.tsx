@@ -56,19 +56,22 @@ export default function AdminBlogsPage() {
   if (loading) return <div className="flex justify-center p-8 text-rose-600">Loading...</div>;
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Blogs</h1>
+    <div className="space-y-6 pb-12">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">Blogs</h1>
+          <p className="text-gray-500 text-sm mt-1">Manage platform blog articles and publications</p>
+        </div>
         <Link
           href="/admin/blogs/new"
-          className="flex items-center gap-2 px-4 py-2 bg-rose-600 text-white rounded-md hover:bg-rose-700 transition"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-rose-600 text-white rounded-md hover:bg-rose-700 transition w-full sm:w-auto text-sm font-medium"
         >
           <Plus size={18} /> New Blog
         </Link>
       </div>
 
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+        <table className="min-w-full min-w-[650px] divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>

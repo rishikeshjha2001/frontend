@@ -60,7 +60,7 @@ export default function OrdersPage() {
         </div>
         <button
           onClick={fetchOrders}
-          className="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white hover:bg-white/10 transition-colors"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white hover:bg-white/10 transition-colors w-full sm:w-auto text-sm font-semibold"
         >
           <RefreshCw className="w-4 h-4" />
           Refresh
@@ -69,7 +69,7 @@ export default function OrdersPage() {
 
       <div className="bg-black/40 border border-white/10 rounded-2xl overflow-hidden backdrop-blur-xl">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[650px] text-left text-sm">
             <thead className="bg-white/5 border-b border-white/10 text-gray-400">
               <tr>
                 <th className="px-6 py-4 font-medium">Customer</th>

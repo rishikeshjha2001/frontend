@@ -1,8 +1,8 @@
-export const DEFAULT_FALLBACK_PHOTO = 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80';
+export const DEFAULT_FALLBACK_PHOTO = '';
 
 /**
  * Robustly resolves any photo reference (full HTTPS URL, relative /uploads path, local asset, or array)
- * into a valid image URI with high-reliability CDN fallback.
+ * into a valid image URI.
  */
 export function resolvePhotoUri(img?: any, fallback = DEFAULT_FALLBACK_PHOTO): string {
   if (!img) return fallback;

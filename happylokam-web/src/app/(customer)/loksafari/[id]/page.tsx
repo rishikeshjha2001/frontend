@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Compass, MapPin, Calendar, Users, Camera, ShieldCheck, 
+import {
+  Compass, MapPin, Calendar, Users, Camera, ShieldCheck,
   ArrowLeft, ArrowRight, MessageSquare, Star, Sparkles, CheckCircle2,
   Clock, IndianRupee, X, AlertCircle, ChevronDown, Check, Share2
 } from 'lucide-react';
@@ -58,7 +58,7 @@ export default function LokSafariDetailPage() {
             duration: apiData.duration || 'Full Day',
             price: Number(apiData.price) || 0,
             description: apiData.description || '',
-            imageUrl: apiData.imageUrl || apiData.image || 'https://images.unsplash.com/photo-1590073242678-70ee3fc28e8e?auto=format&fit=crop&w=1200&q=80',
+            imageUrl: apiData.imageUrl || apiData.image || '',
             highlights: Array.isArray(apiData.highlights) && apiData.highlights.length > 0 ? apiData.highlights : [
               'All-inclusive private transportation',
               'Verified local tour guide & security escort',
@@ -95,18 +95,43 @@ export default function LokSafariDetailPage() {
     }
   }, [id]);
 
-  const handleBookingSubmit = (e: React.FormEvent) => {
+  const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName || !phone || !tripDate) {
+    if (!fullName.trim() || !phone.trim() || !tripDate) {
       toast.error('Please enter your full name, phone number, and trip date.');
       return;
     }
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
+    try {
+      const targetId = safari?.id || id;
+      const res = await fetch(`/api/v1/sections/items/${targetId}/book`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          bookingDate: tripDate,
+          quantity: 1,
+          guestCount: 1,
+          userName: fullName.trim(),
+          userPhone: phone.trim(),
+          notes: `LokSafari Expedition Booking via Web (${safari?.title || targetId})`,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || 'Failed to submit reservation request.');
+      }
       setIsBooked(true);
-      toast.success('Your LokSafari reservation request has been submitted!');
-    }, 1200);
+      toast.success(
+        data?.data?.ticketCode
+          ? `LokSafari pass ${data.data.ticketCode} reserved! Complete payment in My Bookings or pay via WhatsApp concierge.`
+          : 'Your LokSafari reservation has been created!'
+      );
+    } catch (err: any) {
+      toast.error(err?.message || 'Reservation request failed. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const shareSafari = () => {
@@ -115,7 +140,7 @@ export default function LokSafariDetailPage() {
         title: safari?.title || 'LokSafari Expedition',
         text: `Check out this LokSafari package: ${safari?.title}`,
         url: window.location.href,
-      }).catch(() => {});
+      }).catch(() => { });
     } else {
       navigator.clipboard.writeText(window.location.href);
       toast.success('Link copied to clipboard!');
@@ -154,25 +179,25 @@ export default function LokSafariDetailPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans pb-28 selection:bg-emerald-500/30">
-      
+
       {/* Top Navigation Bar */}
       <div className="bg-white border-b border-gray-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <button 
-            onClick={() => router.back()} 
+          <button
+            onClick={() => router.back()}
             className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-bold text-sm transition-colors"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Tours
           </button>
           <div className="flex items-center gap-3">
-            <button 
+            <button
               onClick={shareSafari}
               className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-all"
               title="Share Tour"
             >
               <Share2 className="w-5 h-5" />
             </button>
-            <a 
+            <a
               href="https://wa.me/918969255561?text=Hi%2C%20I%20have%20an%20inquiry%20about%20LokSafari%20trip"
               target="_blank"
               rel="noopener noreferrer"
@@ -185,14 +210,18 @@ export default function LokSafariDetailPage() {
       </div>
 
       {/* Hero Banner Section */}
-      <div className="relative h-[55vh] min-h-[380px] overflow-hidden bg-slate-100">
-        <img 
-          src={safari.imageUrl} 
-          alt={safari.title} 
-          className="w-full h-full object-cover"
-        />
+      <div className="relative h-[55vh] min-h-[380px] overflow-hidden bg-slate-900">
+        {safari.imageUrl ? (
+          <img
+            src={safari.imageUrl}
+            alt={safari.title}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950" />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-black/25 to-transparent" />
-        
+
         <div className="absolute bottom-0 left-0 right-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 text-white">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold uppercase tracking-wider mb-4 shadow-lg">
             <Compass className="w-4 h-4" /> LokSafari Verified Circuit
@@ -217,10 +246,10 @@ export default function LokSafariDetailPage() {
       {/* Main Content Layout */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
+
           {/* Left 2 Cols: Tour Breakdown */}
           <div className="lg:col-span-2 space-y-8">
-            
+
             {/* Overview Card */}
             <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-100">
               <h2 className="text-2xl font-black font-playfair text-slate-900 mb-4">
@@ -254,7 +283,7 @@ export default function LokSafariDetailPage() {
                 <h2 className="text-2xl font-black font-playfair text-slate-900 mb-6 flex items-center gap-2">
                   <Calendar className="w-6 h-6 text-emerald-600" /> Planned Itinerary
                 </h2>
-                
+
                 <div className="space-y-6 relative before:absolute before:inset-0 before:left-3.5 before:w-0.5 before:bg-emerald-200">
                   {safari.itinerary.map((item, idx) => (
                     <div key={idx} className="relative flex items-start gap-6 pl-10">
@@ -325,7 +354,7 @@ export default function LokSafariDetailPage() {
           {/* Right Col: Booking Card (Sticky) */}
           <div className="lg:col-span-1">
             <div className="sticky top-20 bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-gray-100">
-              
+
               {/* Pricing Header */}
               <div className="border-b border-gray-100 pb-5 mb-5">
                 <span className="text-xs uppercase font-extrabold text-slate-400 tracking-wider">Package Price</span>
@@ -347,7 +376,7 @@ export default function LokSafariDetailPage() {
                   Number of Travelers / Guests
                 </label>
                 <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-gray-200">
-                  <button 
+                  <button
                     onClick={() => setGuests(Math.max(1, guests - 1))}
                     className="w-10 h-10 rounded-xl bg-white text-slate-800 font-black shadow-sm hover:bg-slate-100 flex items-center justify-center text-lg transition-all"
                   >
@@ -357,7 +386,7 @@ export default function LokSafariDetailPage() {
                     <span className="text-lg font-black text-slate-900">{guests}</span>
                     <span className="text-xs text-slate-500 block font-medium">Travelers</span>
                   </div>
-                  <button 
+                  <button
                     onClick={() => setGuests(guests + 1)}
                     className="w-10 h-10 rounded-xl bg-white text-slate-800 font-black shadow-sm hover:bg-slate-100 flex items-center justify-center text-lg transition-all"
                   >
@@ -388,7 +417,7 @@ export default function LokSafariDetailPage() {
 
               {/* Action Buttons */}
               <div className="space-y-3">
-                <button 
+                <button
                   onClick={() => setIsModalOpen(true)}
                   className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-2xl text-base shadow-lg hover:shadow-emerald-600/30 transition-all active:scale-98 flex items-center justify-center gap-2"
                 >
@@ -396,7 +425,7 @@ export default function LokSafariDetailPage() {
                   Reserve This Safari
                 </button>
 
-                <a 
+                <a
                   href={`https://wa.me/918969255561?text=Hi%20happylokam%2C%20I%20want%20to%20book%20${encodeURIComponent(safari.title)}%20for%20${guests}%20travelers`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -421,13 +450,13 @@ export default function LokSafariDetailPage() {
       <AnimatePresence>
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               className="bg-white rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl relative border border-gray-100"
             >
-              <button 
+              <button
                 onClick={() => { setIsModalOpen(false); setIsBooked(false); }}
                 className="absolute top-5 right-5 p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
               >
@@ -449,9 +478,9 @@ export default function LokSafariDetailPage() {
                   <form onSubmit={handleBookingSubmit} className="space-y-4">
                     <div>
                       <label className="text-xs font-bold text-slate-700 block mb-1">Lead Traveler Name *</label>
-                      <input 
-                        type="text" 
-                        required 
+                      <input
+                        type="text"
+                        required
                         placeholder="e.g. Rahul Sharma"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
@@ -461,9 +490,9 @@ export default function LokSafariDetailPage() {
 
                     <div>
                       <label className="text-xs font-bold text-slate-700 block mb-1">WhatsApp / Phone Number *</label>
-                      <input 
-                        type="tel" 
-                        required 
+                      <input
+                        type="tel"
+                        required
                         placeholder="e.g. 9876543210"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
@@ -473,8 +502,8 @@ export default function LokSafariDetailPage() {
 
                     <div>
                       <label className="text-xs font-bold text-slate-700 block mb-1">Email Address (Optional)</label>
-                      <input 
-                        type="email" 
+                      <input
+                        type="email"
                         placeholder="e.g. rahul@example.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -484,17 +513,17 @@ export default function LokSafariDetailPage() {
 
                     <div>
                       <label className="text-xs font-bold text-slate-700 block mb-1">Preferred Start Date *</label>
-                      <input 
-                        type="date" 
-                        required 
+                      <input
+                        type="date"
+                        required
                         value={tripDate}
                         onChange={(e) => setTripDate(e.target.value)}
                         className="w-full px-4 py-3 rounded-xl border border-gray-200 text-slate-900 text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                       />
                     </div>
 
-                    <button 
-                      type="submit" 
+                    <button
+                      type="submit"
                       disabled={submitting}
                       className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white font-black rounded-xl text-base shadow-lg transition-all mt-6"
                     >
@@ -514,7 +543,7 @@ export default function LokSafariDetailPage() {
                   <div className="p-4 rounded-2xl bg-slate-50 border border-gray-200 text-xs font-bold text-slate-700 mb-6">
                     Helpline: +91 8969255561 (24x7)
                   </div>
-                  <button 
+                  <button
                     onClick={() => { setIsModalOpen(false); setIsBooked(false); }}
                     className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-sm transition-all"
                   >

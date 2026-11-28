@@ -52,21 +52,32 @@ export default function CheckoutPage() {
         return;
       }
 
-      // 1. Create order on backend
+      // 1. Create order bound to this Booking record
       const orderRes = await authFetch('/api/v1/payments/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount: booking.totalAmount,
-          currency: 'INR',
+          bookingId: booking.id || bookingId,
+          purpose: 'BOOKING',
           receipt: `booking_${bookingId}`,
+          specialRequests: specialRequests.trim() || undefined,
         }),
       });
 
       const orderData = await orderRes.json();
+      if (!orderRes.ok || !orderData?.success) {
+        alert(orderData?.error || 'Could not initialize payment order.');
+        setIsProcessing(false);
+        return;
+      }
       const order = orderData.data || orderData;
 
-      const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_SjBHhCXWmZhVK6';
+      const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '';
+      if (!razorpayKey) {
+        alert('Razorpay payment key is not configured. Please contact support.');
+        setIsProcessing(false);
+        return;
+      }
 
       const options = {
         key: razorpayKey,
@@ -140,13 +151,17 @@ export default function CheckoutPage() {
   }
 
   const bookingData = {
-    venueName: booking.venue?.name || 'Grand Celebration Hall',
-    date: new Date(booking.date).toLocaleDateString(),
-    guests: booking.guests || 150,
-    basePrice: booking.baseAmount || booking.totalAmount, // Assuming total amount is base for display
-    platformFee: 0,
-    tax: 0,
-    discount: 0,
+    venueName: booking.serviceName || booking.venue?.name || 'Celebration Service',
+    date: new Date(booking.date).toLocaleDateString('en-IN'),
+    guests: booking.guestCount || booking.guests || 1,
+    plates: booking.platesCount || 0,
+    bookingOption: booking.bookingOption || 'DEFAULT',
+    paymentMode: booking.paymentMode || 'FULL',
+    balanceDue: Number(booking.balanceDue || 0),
+    basePrice: Number(booking.baseAmount || booking.totalAmount || 0),
+    platformFee: Number(booking.platformFee || 0),
+    tax: Number(booking.taxAmount || 0),
+    discount: Number(booking.discountAmount || 0) + Number(booking.walletDeducted || 0),
   };
 
 

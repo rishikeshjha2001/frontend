@@ -19,19 +19,16 @@ import {
   Image as ImageIcon,
   ChevronLeft
 } from 'lucide-react';
+
+
+
+
 import { toast } from 'sonner';
 import { authFetch } from '@/lib/auth-fetch';
+import { PARTNER_CATEGORIES } from '@/constants/partnerTaxonomy';
+import { PartnerClassificationSection } from '@/components/PartnerClassificationSection';
 
-const CATEGORIES = [
-  { id: 'VENUE', label: '🏰 Banquet Hall / Venue' },
-  { id: 'CATERING', label: '🍽️ Food & Catering' },
-  { id: 'DECORATION', label: '🌸 Stage & Theme Decor' },
-  { id: 'DJ_MUSIC', label: '🎶 DJ, Sound & Lights' },
-  { id: 'PHOTOGRAPHY', label: '📸 Photography & Video' },
-  { id: 'MAKEUP', label: '💄 Bridal Makeup & Mehndi' },
-  { id: 'EVENT_PLANNER', label: '📋 Event Planner / Coordinator' },
-  { id: 'OTHER', label: '✨ Other Celebration Service' },
-];
+const CATEGORIES = PARTNER_CATEGORIES.map((c) => ({ id: c.id, label: `${c.icon} ${c.label}` }));
 
 const CELEBRATION_TYPES = [
   { id: 'WEDDING', label: '💍 Wedding & Engagement', icon: '💍' },
@@ -58,6 +55,7 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
     name: '',
     category: 'VENUE',
     subCategory: '',
+    tags: [] as string[],
     description: '',
     city: 'Patna',
     location: '',
@@ -65,6 +63,11 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
     latitude: '',
     longitude: '',
     price: '',
+    venueBookingMode: 'BOTH' as 'PER_PLATE' | 'FULL_VENUE' | 'BOTH',
+    hallIncludedWithPlates: true,
+    baseHallPrice: '',
+    pricePerPlateVeg: '',
+    pricePerPlateNonVeg: '',
     minGuests: '50',
     maxGuests: '500',
     images: [] as string[],
@@ -103,6 +106,9 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
     panditCeremonies: ['Vivah Sanskar (Wedding)', 'Satyanarayan Katha', 'Griha Pravesh'] as string[],
     panditHawanKitPrice: '2500',
     panditHawanKitIncluded: true,
+    addOnServices: [] as any[],
+    customServices: [] as any[],
+    packages: [] as any[],
   });
 
   useEffect(() => {
@@ -119,7 +125,8 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
           setFormData({
             name: data.name || data.title || '',
             category: data.category || 'VENUE',
-            subCategory: data.subCategory || '',
+            subCategory: data.subCategory || ap.subCategory || '',
+            tags: Array.isArray(data.tags) && data.tags.length > 0 ? data.tags : (Array.isArray(ap.tags) ? ap.tags : []),
             description: data.description || '',
             city: data.city || data.location || 'Patna',
             location: data.location || data.city || '',
@@ -127,7 +134,22 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
             latitude: data.latitude ? String(data.latitude) : '',
             longitude: data.longitude ? String(data.longitude) : '',
             price: data.price !== undefined ? String(data.price) : (data.pricing ? String(data.pricing) : ''),
-            minGuests: data.capacity ? String(Math.max(10, Math.floor(data.capacity * 0.2))) : '50',
+            venueBookingMode: (() => {
+              const rawM = String(data.venueBookingMode || ap.venueBookingMode || '').toUpperCase();
+              if (rawM === 'PER_PLATE' || rawM === 'FULL_VENUE' || rawM === 'BOTH') return rawM as 'PER_PLATE' | 'FULL_VENUE' | 'BOTH';
+              const h = Number(data.baseHallPrice || 0);
+              const v = Number(data.pricePerPlateVeg || data.pricePerPlate || 0);
+              if (h > 0 && v > 0) return 'BOTH';
+              if (v > 0) return 'PER_PLATE';
+              return 'FULL_VENUE';
+            })(),
+            hallIncludedWithPlates: typeof ap.hallIncludedWithPlates === 'boolean'
+              ? ap.hallIncludedWithPlates
+              : Number(data.baseHallPrice || 0) === 0,
+            baseHallPrice: data.baseHallPrice !== undefined && data.baseHallPrice !== null ? String(data.baseHallPrice) : (data.price !== undefined ? String(data.price) : ''),
+            pricePerPlateVeg: (data.pricePerPlateVeg ?? data.pricePerPlate) !== undefined && (data.pricePerPlateVeg ?? data.pricePerPlate) !== null ? String(data.pricePerPlateVeg ?? data.pricePerPlate) : '',
+            pricePerPlateNonVeg: data.pricePerPlateNonVeg !== undefined && data.pricePerPlateNonVeg !== null ? String(data.pricePerPlateNonVeg) : '',
+            minGuests: data.minGuests ? String(data.minGuests) : (data.capacity ? String(Math.max(10, Math.floor(data.capacity * 0.2))) : '50'),
             maxGuests: data.capacity ? String(data.capacity) : '500',
             images: Array.isArray(data.images) ? data.images : [],
             supportedCelebrations: Array.isArray(data.supportedCelebrations) && data.supportedCelebrations.length > 0
@@ -139,8 +161,8 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
               OFFICE_EVENTS: { baseHallPrice: '20000', pricePerPlateVeg: '750', pricePerPlateNonVeg: '1050' },
             },
             amenities: {
-              twoWheelerParking: ap.twoWheelerParking ? String(ap.twoWheelerParking) : '50',
-              fourWheelerParking: ap.fourWheelerParking ? String(ap.fourWheelerParking) : '25',
+              twoWheelerParking: ap.twoWheelerParking !== undefined && ap.twoWheelerParking !== null ? String(ap.twoWheelerParking) : '50',
+              fourWheelerParking: ap.fourWheelerParking !== undefined && ap.fourWheelerParking !== null ? String(ap.fourWheelerParking) : '25',
               hasValetParking: ap.hasValetParking ?? true,
               hasAc: ap.hasAc ?? true,
               hasPowerBackup: ap.hasPowerBackup ?? true,
@@ -149,24 +171,27 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
               outsideCateringAllowed: ap.outsideCateringAllowed ?? false,
             },
             cateringCuisines: Array.isArray(ap.cuisines) ? ap.cuisines : ['North Indian', 'South Indian', 'Mughlai', 'Live Chaat', 'Desserts'],
-            photoTeamSize: ap.photoTeamSize || '2 Photographers + 1 Cinematographer + 1 Drone Pilot',
-            photoDeliveryWeeks: ap.photoDeliveryWeeks || '3 Weeks',
-            photoAlbumPages: ap.photoAlbumPages || '40 Sheets (80 Pages)',
+            photoTeamSize: ap.photoTeamSize ?? '2 Photographers + 1 Cinematographer + 1 Drone Pilot',
+            photoDeliveryWeeks: ap.photoDeliveryWeeks ?? '3 Weeks',
+            photoAlbumPages: ap.photoAlbumPages ?? '40 Sheets (80 Pages)',
             photoHas4kTeaser: ap.photoHas4kTeaser ?? true,
             photoHasDrone: ap.photoHasDrone ?? true,
-            djSoundTier: ap.djSoundTier || 'Grand Banquet Setup (Dual Tops + Dual Subs)',
-            djIncludedHours: ap.djIncludedHours || '4 Hours',
-            djColdPyroPrice: ap.specialFxRates?.coldPyroPrice ? String(ap.specialFxRates.coldPyroPrice) : '4000',
-            djDryIcePrice: ap.specialFxRates?.dryIcePrice ? String(ap.specialFxRates.dryIcePrice) : '5000',
-            decorFloralType: ap.floralType || 'Fresh Exotic Flowers',
-            decorStageDimensions: ap.stageDimensions || '24 ft × 12 ft Stage Backdrop',
+            djSoundTier: ap.djSoundTier ?? 'Grand Banquet Setup (Dual Tops + Dual Subs)',
+            djIncludedHours: ap.djIncludedHours ?? '4 Hours',
+            djColdPyroPrice: ap.specialFxRates?.coldPyroPrice !== undefined && ap.specialFxRates?.coldPyroPrice !== null ? String(ap.specialFxRates.coldPyroPrice) : '4000',
+            djDryIcePrice: ap.specialFxRates?.dryIcePrice !== undefined && ap.specialFxRates?.dryIcePrice !== null ? String(ap.specialFxRates.dryIcePrice) : '5000',
+            decorFloralType: ap.floralType ?? 'Fresh Exotic Flowers',
+            decorStageDimensions: ap.stageDimensions ?? '24 ft × 12 ft Stage Backdrop',
             decorHasNeonSign: ap.hasCustomNeonSign ?? true,
-            makeupTechnique: ap.makeupTechnique || 'HD Bridal Makeup',
-            makeupFamilyRate: ap.familyMakeupRatePerPerson ? String(ap.familyMakeupRatePerPerson) : '2500',
+            makeupTechnique: ap.makeupTechnique ?? 'HD Bridal Makeup',
+            makeupFamilyRate: ap.familyMakeupRatePerPerson !== undefined && ap.familyMakeupRatePerPerson !== null ? String(ap.familyMakeupRatePerPerson) : '2500',
             makeupDoorstep: ap.isDoorstepAvailable ?? true,
             panditCeremonies: Array.isArray(ap.supportedCeremonies) ? ap.supportedCeremonies : ['Vivah Sanskar (Wedding)', 'Satyanarayan Katha', 'Griha Pravesh'],
-            panditHawanKitPrice: ap.hawanSamagriPrice ? String(ap.hawanSamagriPrice) : '2500',
+            panditHawanKitPrice: ap.hawanSamagriPrice !== undefined && ap.hawanSamagriPrice !== null ? String(ap.hawanSamagriPrice) : '2500',
             panditHawanKitIncluded: ap.hawanSamagriIncluded ?? true,
+            addOnServices: Array.isArray(data.addOnServices) ? data.addOnServices : (Array.isArray(ap.addOnServices) ? ap.addOnServices : []),
+            customServices: Array.isArray(data.customServices) ? data.customServices : (Array.isArray(ap.customServices) ? ap.customServices : []),
+            packages: Array.isArray(data.packages) ? data.packages : (Array.isArray(ap.packages) ? ap.packages : []),
           });
         }
       } catch (err: any) {
@@ -274,23 +299,22 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
 
         if (uploadRes.ok) {
           const resJson = await uploadRes.json();
-          const uploadedUrl = resJson.url || resJson.relativePath || base64Data;
+          const uploadedUrl = resJson.url || resJson.relativePath;
+          if (!uploadedUrl) {
+            toast.error(`Upload server did not return a URL for "${file.name}".`);
+            continue;
+          }
           setFormData((prev) => ({
             ...prev,
             images: [...prev.images, uploadedUrl],
           }));
           toast.success(`Uploaded ${file.name}`);
         } else {
-          setFormData((prev) => ({
-            ...prev,
-            images: [...prev.images, base64Data],
-          }));
+          const errData = await uploadRes.json().catch(() => ({}));
+          toast.error(errData.error || `Failed to upload "${file.name}".`);
         }
-      } catch (uploadErr) {
-        setFormData((prev) => ({
-          ...prev,
-          images: [...prev.images, base64Data],
-        }));
+      } catch (uploadErr: any) {
+        toast.error(uploadErr?.message || `Network error uploading "${file.name}".`);
       }
     }
     setUploadingImage(false);
@@ -321,46 +345,70 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
 
     try {
       setLoading(true);
+      const parsedHall = formData.baseHallPrice ? parseFloat(formData.baseHallPrice) : 0;
+      const parsedVeg = formData.pricePerPlateVeg ? parseFloat(formData.pricePerPlateVeg) : 0;
+      const parsedNonVeg = formData.pricePerPlateNonVeg ? parseFloat(formData.pricePerPlateNonVeg) : 0;
+      const isVenueCat = formData.category === 'VENUE';
+      const finalBaseHall = isVenueCat
+        ? (formData.venueBookingMode === 'PER_PLATE' && formData.hallIncludedWithPlates ? 0 : parsedHall)
+        : 0;
+      const finalVegPlate = isVenueCat && formData.venueBookingMode === 'FULL_VENUE' ? 0 : parsedVeg;
+      const finalNonVegPlate = isVenueCat && formData.venueBookingMode === 'FULL_VENUE' ? 0 : parsedNonVeg;
+      const effectiveBase = parseFloat(formData.price) || (finalBaseHall > 0 ? finalBaseHall : finalVegPlate * (parseInt(formData.minGuests, 10) || 50));
+
       const payload = {
         name: formData.name,
         category: formData.category,
-        subCategory: formData.subCategory,
+        subCategory: formData.subCategory.trim() || null,
+        tags: formData.tags || [],
         description: formData.description,
         city: formData.city,
         location: formData.location || `${formData.name}, ${formData.city}`,
         mapUrl: formData.mapUrl,
         latitude: formData.latitude ? parseFloat(formData.latitude) : null,
         longitude: formData.longitude ? parseFloat(formData.longitude) : null,
-        price: parseFloat(formData.price) || 0,
-        pricing: parseFloat(formData.price) || 0,
+        price: effectiveBase,
+        pricing: effectiveBase,
+        baseHallPrice: isVenueCat ? finalBaseHall : undefined,
+        pricePerPlateVeg: isVenueCat || formData.category === 'CATERING' ? finalVegPlate : undefined,
+        pricePerPlate: isVenueCat || formData.category === 'CATERING' ? finalVegPlate : undefined,
+        pricePerPlateNonVeg: isVenueCat || formData.category === 'CATERING' ? finalNonVegPlate : undefined,
         capacity: parseInt(formData.maxGuests, 10) || 500,
         maxGuests: parseInt(formData.maxGuests, 10) || 500,
         minGuests: parseInt(formData.minGuests, 10) || 1,
         images: formData.images.filter(Boolean),
         supportedCelebrations: formData.supportedCelebrations,
         celebrationPricing: formData.celebrationPricing,
+        addOnServices: formData.addOnServices,
+        customServices: formData.customServices,
+        packages: formData.packages,
         amenitiesPolicy: {
           ...formData.amenities,
           category: formData.category,
+          subCategory: formData.subCategory.trim() || undefined,
+          tags: formData.tags || [],
+          venueBookingMode: isVenueCat ? formData.venueBookingMode : undefined,
+          hallIncludedWithPlates: isVenueCat ? formData.hallIncludedWithPlates : undefined,
           cuisines: formData.cateringCuisines,
           photoTeamSize: formData.photoTeamSize,
+          photoDeliveryWeeks: formData.photoDeliveryWeeks,
           photoAlbumPages: formData.photoAlbumPages,
           photoHas4kTeaser: formData.photoHas4kTeaser,
           photoHasDrone: formData.photoHasDrone,
           djSoundTier: formData.djSoundTier,
           djIncludedHours: formData.djIncludedHours,
           specialFxRates: {
-            coldPyroPrice: parseFloat(formData.djColdPyroPrice) || 4000,
-            dryIcePrice: parseFloat(formData.djDryIcePrice) || 5000,
+            coldPyroPrice: Number.isFinite(parseFloat(formData.djColdPyroPrice)) ? parseFloat(formData.djColdPyroPrice) : 0,
+            dryIcePrice: Number.isFinite(parseFloat(formData.djDryIcePrice)) ? parseFloat(formData.djDryIcePrice) : 0,
           },
           floralType: formData.decorFloralType,
           stageDimensions: formData.decorStageDimensions,
           hasCustomNeonSign: formData.decorHasNeonSign,
           makeupTechnique: formData.makeupTechnique,
-          familyMakeupRatePerPerson: parseFloat(formData.makeupFamilyRate) || 2500,
+          familyMakeupRatePerPerson: Number.isFinite(parseFloat(formData.makeupFamilyRate)) ? parseFloat(formData.makeupFamilyRate) : 0,
           isDoorstepAvailable: formData.makeupDoorstep,
           supportedCeremonies: formData.panditCeremonies,
-          hawanSamagriPrice: parseFloat(formData.panditHawanKitPrice) || 2500,
+          hawanSamagriPrice: Number.isFinite(parseFloat(formData.panditHawanKitPrice)) ? parseFloat(formData.panditHawanKitPrice) : 0,
           hawanSamagriIncluded: formData.panditHawanKitIncluded,
         },
       };
@@ -396,8 +444,8 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="min-h-screen bg-[#07090e] text-zinc-200 pb-20 selection:bg-rose-500 selection:text-white">
       {/* Top Header */}
-      <div className="border-b border-white/10 bg-[#0c1017]/80 backdrop-blur-xl sticky top-0 z-30 px-6 py-4">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
+      <div className="border-b border-white/10 bg-[#0c1017]/80 backdrop-blur-xl sticky top-0 z-30 px-4 sm:px-6 py-3 sm:py-4">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
               href="/partner/listings"
@@ -415,16 +463,16 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
           </div>
 
           {/* Stepper Progress */}
-          <div className="hidden sm:flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {[1, 2, 3, 4, 5].map((s) => (
               <button
                 key={s}
                 onClick={() => setStep(s)}
-                className={`w-8 h-8 rounded-full text-xs font-bold transition flex items-center justify-center border ${step === s
-                    ? 'bg-rose-600 text-white border-rose-500 shadow-[0_0_12px_rgba(225,29,72,0.5)]'
-                    : step > s
-                      ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                      : 'bg-white/5 text-zinc-500 border-white/10'
+                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full text-xs font-bold transition flex items-center justify-center border ${step === s
+                  ? 'bg-rose-600 text-white border-rose-500 shadow-[0_0_12px_rgba(225,29,72,0.5)]'
+                  : step > s
+                    ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                    : 'bg-white/5 text-zinc-500 border-white/10'
                   }`}
               >
                 {step > s ? '✓' : s}
@@ -434,7 +482,7 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-6 pt-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
         {/* Step Header */}
         <div className="mb-8">
           <span className="text-xs font-bold uppercase tracking-wider text-rose-500">
@@ -472,36 +520,27 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
-                  Category
-                </label>
-                <select
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm focus:border-rose-500 focus:outline-none"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.id} className="bg-zinc-900 text-white">
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <PartnerClassificationSection
+              category={formData.category}
+              subCategory={formData.subCategory}
+              tags={formData.tags}
+              onCategoryChange={(cat) => setFormData({ ...formData, category: cat })}
+              onSubCategoryChange={(sub) => setFormData({ ...formData, subCategory: sub })}
+              onTagsChange={(nextTags) => setFormData({ ...formData, tags: nextTags })}
+              theme="dark"
+            />
 
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
-                  City
-                </label>
-                <input
-                  type="text"
-                  value={formData.city}
-                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  placeholder="e.g. Patna"
-                  className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm focus:border-rose-500 focus:outline-none"
-                />
-              </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                City
+              </label>
+              <input
+                type="text"
+                value={formData.city}
+                onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                placeholder="e.g. Patna"
+                className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm focus:border-rose-500 focus:outline-none"
+              />
             </div>
 
             <div>
@@ -627,6 +666,96 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
               </div>
             </div>
 
+            {formData.category === 'VENUE' && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-black/40 border border-white/10 space-y-4">
+                <div>
+                  <h4 className="text-sm font-bold text-white">Venue Booking Mode &amp; Per-Plate / Full-Venue Rates</h4>
+                  <p className="text-xs text-zinc-400 mt-0.5">Configure whether customers book by plate, full venue space, or choose either mode.</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {([
+                    { id: 'PER_PLATE', title: '🍽️ Per-Plate Only', desc: 'Pay per plate' },
+                    { id: 'FULL_VENUE', title: '🏛️ Full Venue Only', desc: 'Space / hall rental' },
+                    { id: 'BOTH', title: '⚡ Both Options', desc: 'Customer chooses' },
+                  ] as const).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          venueBookingMode: m.id,
+                          hallIncludedWithPlates: m.id === 'PER_PLATE' ? true : prev.hallIncludedWithPlates,
+                        }))
+                      }
+                      className={`p-3 rounded-xl border text-left transition ${
+                        formData.venueBookingMode === m.id
+                          ? 'bg-rose-600/20 border-rose-500 text-white'
+                          : 'bg-white/5 border-white/10 text-zinc-400 hover:border-white/20'
+                      }`}
+                    >
+                      <div className="text-xs font-bold">{m.title}</div>
+                      <div className="text-[10px] text-zinc-400 mt-0.5">{m.desc}</div>
+                    </button>
+                  ))}
+                </div>
+
+                {formData.venueBookingMode !== 'FULL_VENUE' && (
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200 cursor-pointer bg-white/5 px-3 py-2 rounded-xl border border-white/10">
+                    <input
+                      type="checkbox"
+                      checked={formData.hallIncludedWithPlates}
+                      onChange={(e) => setFormData({ ...formData, hallIncludedWithPlates: e.target.checked })}
+                      className="accent-rose-500 w-4 h-4"
+                    />
+                    <span>Hall rental included FREE with Per-Plate booking</span>
+                  </label>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {(formData.venueBookingMode !== 'PER_PLATE' || !formData.hallIncludedWithPlates) && (
+                    <div>
+                      <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                        {formData.venueBookingMode === 'FULL_VENUE' ? 'Full Venue Rental / Day (₹) *' : 'Base Hall Rental (₹)'}
+                      </label>
+                      <input
+                        type="number"
+                        value={formData.baseHallPrice}
+                        onChange={(e) => setFormData({ ...formData, baseHallPrice: e.target.value })}
+                        placeholder="25000"
+                        className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white font-semibold"
+                      />
+                    </div>
+                  )}
+                  {formData.venueBookingMode !== 'FULL_VENUE' && (
+                    <>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-emerald-400 mb-1">Veg Price / Plate (₹) *</label>
+                        <input
+                          type="number"
+                          value={formData.pricePerPlateVeg}
+                          onChange={(e) => setFormData({ ...formData, pricePerPlateVeg: e.target.value })}
+                          placeholder="750"
+                          className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-emerald-400 font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-rose-400 mb-1">Non-Veg Price / Plate (₹)</label>
+                        <input
+                          type="number"
+                          value={formData.pricePerPlateNonVeg}
+                          onChange={(e) => setFormData({ ...formData, pricePerPlateNonVeg: e.target.value })}
+                          placeholder="1050"
+                          className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-rose-400 font-semibold"
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-start gap-3">
               <ShieldCheck className="w-5 h-5 shrink-0 text-rose-400 mt-0.5" />
               <div>
@@ -653,12 +782,12 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
                       type="button"
                       onClick={() => toggleCelebration(celeb.id)}
                       className={`p-3 rounded-2xl border text-left transition flex items-center gap-2.5 ${selected
-                          ? 'bg-rose-600/20 border-rose-500 text-white shadow-[0_0_15px_rgba(225,29,72,0.2)]'
-                          : 'bg-white/5 border-white/10 text-zinc-400 hover:border-white/20'
+                        ? 'bg-rose-600/20 border-rose-500 text-white shadow-[0_0_15px_rgba(225,29,72,0.2)]'
+                        : 'bg-white/5 border-white/10 text-zinc-400 hover:border-white/20'
                         }`}
                     >
                       <span className="text-lg">{celeb.icon}</span>
-                      <span className="text-xs font-semibold">{celeb.label.split(' ')[0]}</span>
+                      <span className="text-xs font-semibold">{celeb.label.replace(/^\S+\s*/, '')}</span>
                     </button>
                   );
                 })}
@@ -840,8 +969,8 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
                       <label
                         key={key}
                         className={`p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition ${checked
-                            ? 'bg-rose-500/10 border-rose-500/40 text-white'
-                            : 'bg-white/5 border-white/10 text-zinc-400'
+                          ? 'bg-rose-500/10 border-rose-500/40 text-white'
+                          : 'bg-white/5 border-white/10 text-zinc-400'
                           }`}
                       >
                         <span className="text-xs font-medium">{label}</span>
@@ -880,8 +1009,8 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
                           setFormData({ ...formData, cateringCuisines: updated });
                         }}
                         className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${isChecked
-                            ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
-                            : 'bg-white/5 text-zinc-400 border-white/10 hover:border-white/20'
+                          ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                          : 'bg-white/5 text-zinc-400 border-white/10 hover:border-white/20'
                           }`}
                       >
                         {isChecked ? '✓ ' : '+ '}
@@ -1115,8 +1244,8 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
                           setFormData({ ...formData, panditCeremonies: updated });
                         }}
                         className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${isChecked
-                            ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
-                            : 'bg-white/5 text-zinc-400 border-white/10 hover:border-white/20'
+                          ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
+                          : 'bg-white/5 text-zinc-400 border-white/10 hover:border-white/20'
                           }`}
                       >
                         {isChecked ? '✓ ' : '+ '}
@@ -1196,7 +1325,7 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
                 <input
                   type="url"
                   id="imgUrlInput"
-                  placeholder="https://images.unsplash.com/photo-..."
+                  placeholder="https://api.happylokam.com/uploads/..."
                   className="flex-1 bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white text-sm outline-none focus:border-rose-500"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {

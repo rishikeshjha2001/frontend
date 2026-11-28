@@ -30,9 +30,14 @@ export default function CheckoutPage({ params }: { params: { listingId: string }
       try {
         setLoadingListing(true);
         const res = await fetch(`/api/v1/listings/${params.listingId}`);
-        if (!res.ok) throw new Error('Failed to load listing');
-        const data = await res.json();
-        if (data.success && data.data) {
+        let data = res.ok ? await res.json().catch(() => null) : null;
+        if (!data?.success || !data?.data) {
+          const secRes = await fetch(`/api/v1/sections/items/${params.listingId}`);
+          if (secRes.ok) {
+            data = await secRes.json().catch(() => null);
+          }
+        }
+        if (data?.success && data?.data) {
           setListing(data.data);
         }
       } catch (err) {
@@ -46,10 +51,12 @@ export default function CheckoutPage({ params }: { params: { listingId: string }
   }, [params.listingId]);
 
   const basePrice = listing ? (typeof listing.price === 'number' ? listing.price : (listing.pricing || 5000)) : 5000;
-  const platformFee = Math.round(basePrice * 0.05);
-  const taxAmount = Math.round(basePrice * 0.18);
-  const discountAmount = appliedReferral ? 100 : 0;
-  const total = Math.max(1, basePrice + platformFee + taxAmount - discountAmount);
+  const discountAmount = appliedReferral ? Math.min(100, Math.round(basePrice * 0.5)) : 0;
+  const netBase = Math.max(0, basePrice - discountAmount);
+  const platformFee = 0;
+  const gatewayFee = Math.round(netBase * 0.02 * 100) / 100;
+  const taxAmount = Math.round(gatewayFee * 0.18 * 100) / 100;
+  const total = Math.max(1, Math.round((netBase + gatewayFee + taxAmount) * 100) / 100);
 
   const rawCat = (listing?.category || '').toUpperCase();
   const isPhoto = rawCat.includes('PHOTO') || rawCat.includes('VIDEO') || rawCat.includes('CINEMA');
@@ -111,69 +118,129 @@ export default function CheckoutPage({ params }: { params: { listingId: string }
         return;
       }
 
-      // 1. Create order on live backend
+      const fullName = `${formData.firstName.trim()} ${formData.lastName.trim()}`.trim();
+      const targetId = listing?.id || params.listingId;
+
+      // 1. Create booking record FIRST bound to authoritative server calculation
+      const bookRes = await fetch(`/api/v1/bookings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          venueId: targetId,
+          date: formData.date,
+          guestCount: Math.min(100, listing?.maxGuests || 50),
+          bookingDays: 1,
+          paymentMode: 'FULL',
+          referralCode: appliedReferral?.code || undefined,
+          specialRequests: formData.specialRequests?.trim() || undefined,
+        }),
+      });
+      let bookData = await bookRes.json().catch(() => null);
+      if (bookRes.status === 401) {
+        // Fallback to guest section booking endpoint if unauthenticated
+        const secRes = await fetch(`/api/v1/sections/items/${targetId}/book`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            bookingDate: formData.date,
+            guestCount: Math.min(100, listing?.maxGuests || 50),
+            bookingDays: 1,
+            paymentMode: 'FULL',
+            referralCode: appliedReferral?.code || undefined,
+            userName: fullName,
+            userPhone: formData.phone.trim(),
+            userEmail: formData.email.trim(),
+            notes: formData.specialRequests?.trim() || undefined,
+          }),
+        });
+        bookData = await secRes.json().catch(() => null);
+        if (!secRes.ok || !bookData?.data?.id) {
+          throw new Error(bookData?.error || 'Could not initialize booking on server.');
+        }
+      } else if (!bookRes.ok || !bookData?.data?.id) {
+        throw new Error(bookData?.error || 'Could not initialize booking on server.');
+      }
+
+      const bookingId = bookData?.data?.id || bookData?.id;
+      const serverPayable = Number(bookData?.data?.totalAmount ?? total);
+
+      // 2. Create Razorpay Order on live backend bound cleanly to booking
       const res = await fetch('/api/v1/payments/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ amount: total }),
+        body: JSON.stringify({
+          sectionBookingId: bookingId,
+          purpose: 'SECTION',
+        }),
       });
 
       const orderData = await res.json();
-      if (!orderData.success) {
+      if (!res.ok || !orderData.success || !orderData?.data?.id) {
         throw new Error(orderData.error || 'Failed to initialize payment');
       }
 
+      const rzpKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '';
+      if (!rzpKey) {
+        throw new Error('Payment key not configured.');
+      }
+
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_SjBHhCXWmZhVK6',
-        amount: orderData.data.amount,
+        key: rzpKey,
+        amount: orderData.data.amount || Math.round(serverPayable * 100),
         currency: 'INR',
         name: 'happylokam Celebrations',
-        description: `Booking for ${listing?.title || 'Celebration Venue'}`,
+        description: `Booking for ${listing?.title || listing?.name || 'Celebration Venue'}`,
         order_id: orderData.data.id,
         prefill: {
-          name: `${formData.firstName} ${formData.lastName}`.trim(),
+          name: fullName,
           email: formData.email,
           contact: formData.phone,
         },
+        modal: {
+          ondismiss: () => setProcessing(false),
+        },
         handler: async function (response: any) {
           try {
-            // 2. Persist real booking into Database
-            const bookingRes = await fetch('/api/v1/bookings', {
+            const verifyRes = await fetch('/api/v1/payments/verify', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
               body: JSON.stringify({
-                venueId: listing?.id || params.listingId,
-                partnerId: listing?.partnerId,
-                date: formData.date,
-                totalAmount: total,
-                referralCode: appliedReferral ? appliedReferral.code : null,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpayOrderId: response.razorpay_order_id
-              })
+                razorpay_order_id: response.razorpay_order_id || orderData.data.id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                sectionBookingId: bookingId,
+              }),
             });
 
-            const bookingData = await bookingRes.json();
-            if (bookingRes.ok && bookingData.success) {
-              toast.success('🎉 Booking confirmed! Digital pass issued.');
+            const verifyData = await verifyRes.json();
+            if (verifyRes.ok && verifyData.success) {
+              toast.success('🎉 Payment verified & booking confirmed! Digital pass issued.');
+              window.location.href = `/dashboard/bookings`;
             } else {
-              toast.success('Payment captured! Your booking is being processed.');
+              toast.error(verifyData.error || 'Payment verification failed. Please contact support.');
+              setProcessing(false);
             }
           } catch (bErr) {
-            console.error('Booking creation error:', bErr);
+            console.error('Booking verification error:', bErr);
+            toast.error('Unable to verify payment right now. Check your bookings shortly.');
+            setProcessing(false);
           }
-
-          window.location.href = `/profile`;
         },
         theme: { color: '#e11d48' },
       };
 
       const rzp = new (window as any).Razorpay(options);
+      rzp.on('payment.failed', (resp: any) => {
+        toast.error(resp?.error?.description || 'Payment failed or cancelled.');
+        setProcessing(false);
+      });
       rzp.open();
     } catch (err: any) {
       toast.error(err.message || 'Payment initiation failed.');
-    } finally {
       setProcessing(false);
     }
   };
@@ -323,11 +390,17 @@ export default function CheckoutPage({ params }: { params: { listingId: string }
             <h2 className="text-xl font-bold text-gray-900">Reservation Summary</h2>
             
             <div className="flex gap-4 items-center">
-              <img 
-                src={listing?.images?.[0] || '/og-image.jpg'} 
-                alt={listing?.title || 'Venue'} 
-                className="w-20 h-20 object-cover rounded-xl shrink-0 bg-gray-100"
-              />
+              {(listing?.images?.[0] || listing?.image) ? (
+                <img 
+                  src={listing?.images?.[0] || listing?.image} 
+                  alt={listing?.title || 'Venue'} 
+                  className="w-20 h-20 object-cover rounded-xl shrink-0 bg-gray-100"
+                />
+              ) : (
+                <div className="w-20 h-20 rounded-xl shrink-0 bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-400">
+                  No photo
+                </div>
+              )}
               <div>
                 <h3 className="font-bold text-gray-900 text-lg leading-snug">{listing?.title || 'happylokam Venue'}</h3>
                 <p className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
@@ -346,13 +419,13 @@ export default function CheckoutPage({ params }: { params: { listingId: string }
                 <span>{categoryLabel}</span>
                 <span className="font-semibold text-gray-900">₹{basePrice.toLocaleString('en-IN')}</span>
               </div>
-              <div className="flex justify-between">
-                <span>Platform Concierge Fee (5%)</span>
-                <span className="font-semibold text-gray-900">₹{platformFee.toLocaleString('en-IN')}</span>
+              <div className="flex justify-between text-emerald-600 font-semibold">
+                <span>HappyLokam Platform Fee</span>
+                <span>₹0 (Free)</span>
               </div>
               <div className="flex justify-between">
-                <span>Applicable GST (18%)</span>
-                <span className="font-semibold text-gray-900">₹{taxAmount.toLocaleString('en-IN')}</span>
+                <span>Online Gateway Charge (2% + 18% GST)</span>
+                <span className="font-semibold text-gray-900">₹{(gatewayFee + taxAmount).toLocaleString('en-IN')}</span>
               </div>
               {appliedReferral && (
                 <div className="flex justify-between text-emerald-600 font-semibold">

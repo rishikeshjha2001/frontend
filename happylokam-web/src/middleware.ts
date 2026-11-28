@@ -120,7 +120,18 @@ export function middleware(request: NextRequest) {
   // ==========================================
   const isAdminRoute = pathname.startsWith('/admin');
   const isManagerRoute = pathname.startsWith('/manager');
-  const isPartnerRoute = pathname.startsWith('/partner');
+  const isPublicPartnerPage =
+    pathname === '/partner/register' ||
+    pathname === '/partner/pricing' ||
+    pathname === '/partner/support' ||
+    pathname === '/partner/login';
+  const isPartnerRoute = pathname.startsWith('/partner') && !isPublicPartnerPage;
+
+  if (pathname === '/partner/login') {
+    const cleanHost = hostname.replace(/:\d+$/, '') || 'happylokam.com';
+    const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
+    return NextResponse.redirect(new URL('/login?role=partner', `${forwardedProto}://${cleanHost}`));
+  }
 
   if (isAdminRoute) {
     return handleAuth(request, null, token, 'admin');

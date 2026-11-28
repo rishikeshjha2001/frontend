@@ -119,9 +119,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [adminUser, setAdminUser] = useState<any>(null);
 
   // Responsive / Viewport
-  const [isSidebarOpen, setSidebarOpen] = useState(true);
+  const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
-  const [mobileOverride, setMobileOverride] = useState(false);
   const [dimensions, setDimensions] = useState({ width: 1440, height: 900 });
 
   // Inline Quick Admin Auth State
@@ -204,6 +203,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
     const handleResize = () => {
       setDimensions({ width: window.innerWidth, height: window.innerHeight });
+      if (window.innerWidth >= 1024) {
+        setSidebarOpen(true);
+      } else {
+        setSidebarOpen(false);
+      }
     };
 
     handleResize();
@@ -380,47 +384,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="absolute bottom-[-10%] left-[20%] w-[50%] h-[50%] rounded-full bg-rose-600/10 blur-[140px]" />
       </div>
 
-      {/* Responsive Workstation Policy Banner (On mobile viewports with override) */}
-      <div className={mobileOverride ? "hidden" : "flex lg:hidden min-h-screen flex-col justify-center items-center px-4 py-12 relative z-30"}>
-        <div className="relative z-10 max-w-lg w-full bg-[#090d1a]/95 border border-white/10 rounded-3xl p-8 sm:p-10 shadow-2xl backdrop-blur-2xl text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold uppercase tracking-wider">
-            <ShieldAlert className="w-4 h-4 text-rose-400" />
-            <span>Workstation Restriction Enforced</span>
-          </div>
-
-          <div className="relative mx-auto w-20 h-20 rounded-2xl bg-gradient-to-tr from-rose-500/20 via-indigo-500/20 to-blue-500/20 border border-white/15 flex items-center justify-center shadow-lg shadow-rose-500/10">
-            <Monitor className="w-10 h-10 text-white" />
-          </div>
-
-          <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Desktop Workstation Recommended
-            </h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              The <strong className="text-white">happylokam Executive Admin OS</strong> is designed for high-density administrative operations.
-            </p>
-          </div>
-
-          <div className="pt-2 flex flex-col sm:flex-row gap-3">
-            <button
-              onClick={() => setMobileOverride(true)}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs tracking-wide shadow-lg shadow-blue-600/20 transition-all cursor-pointer"
-            >
-              <span>Continue on Mobile</span>
-            </button>
-            <Link
-              href="/"
-              className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white font-bold text-xs tracking-wide transition-all"
-            >
-              <span>Main Site</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-      </div>
-
       {/* Main Executive Workstation Shell */}
-      <div className={mobileOverride ? "flex-1 flex flex-col" : "hidden lg:flex lg:flex-1 lg:flex-col"}>
+      <div className="flex-1 flex flex-col min-h-screen">
 
       {/* Top Header */}
       <header className="h-16 lg:h-20 border-b border-white/10 bg-[#090d1a]/85 backdrop-blur-xl flex items-center justify-between px-4 lg:px-6 sticky top-0 z-40">
@@ -518,7 +483,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -280, opacity: 0 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="fixed lg:static top-16 bottom-0 left-0 z-40 w-72 bg-[#090d1a]/95 lg:bg-[#090d1a]/85 backdrop-blur-2xl border-r border-white/10 flex flex-col justify-between shrink-0 shadow-2xl lg:shadow-none"
+              className="fixed lg:static top-16 lg:top-0 bottom-0 left-0 z-50 w-72 max-w-[85vw] bg-[#090d1a]/95 lg:bg-[#090d1a]/85 backdrop-blur-2xl border-r border-white/10 flex flex-col justify-between shrink-0 shadow-2xl lg:shadow-none"
             >
               
               {/* Sidebar Search Bar */}
@@ -625,8 +590,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </AnimatePresence>
 
         {/* Main Content Viewport */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-gradient-to-b from-[#05070f] via-[#070b14] to-[#05070f]">
-          <div className="max-w-7xl mx-auto">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 bg-gradient-to-b from-[#05070f] via-[#070b14] to-[#05070f]">
+          <div className="max-w-7xl mx-auto w-full">
             {children}
           </div>
         </main>

@@ -67,8 +67,13 @@ export default function ProfilePage() {
 
       if (bookingsRes.ok) {
         const bookingsData = await bookingsRes.json();
-        const bList = bookingsData.data?.eventBookings || bookingsData.data?.vendorBookings || bookingsData.data || bookingsData || [];
-        setBookings(Array.isArray(bList) ? bList : []);
+        const evList = Array.isArray(bookingsData.data?.eventBookings) ? bookingsData.data.eventBookings : [];
+        const vList = Array.isArray(bookingsData.data?.vendorBookings) ? bookingsData.data.vendorBookings : [];
+        const secList = Array.isArray(bookingsData.data?.sectionBookings) ? bookingsData.data.sectionBookings : [];
+        const combined = [...vList, ...secList, ...evList].sort(
+          (a: any, b: any) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        );
+        setBookings(combined);
       }
     } catch (err: any) {
       toast.error(err.message);

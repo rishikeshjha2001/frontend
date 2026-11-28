@@ -1,3 +1,24 @@
+export function getStoredAuthToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  const keys = ['token', 'admin_token', 'accessToken'];
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    try {
+      for (const key of keys) {
+        const raw = storage.getItem(key)?.trim();
+        if (raw && raw !== 'null' && raw !== 'undefined') {
+          const clean = raw.replace(/^Bearer\s+/i, '').trim();
+          if (clean && clean !== 'null' && clean !== 'undefined') {
+            return clean;
+          }
+        }
+      }
+    } catch {
+      // Storage may be restricted
+    }
+  }
+  return null;
+}
+
 const getBaseUrl = (): string => {
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin;
@@ -24,9 +45,9 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     credentials: 'include', // Needed for HttpOnly cookies
   };
 
-  // Add localStorage token if available (Fixes localhost cross-port cookie drop)
+  // Add stored token if available (Fixes localhost cross-port cookie drop)
   if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('token');
+    const token = getStoredAuthToken();
     if (token) {
       config.headers = {
         ...config.headers,
@@ -67,10 +88,13 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 
   if (!response.ok) {
     if (response.status === 401 && typeof window !== 'undefined') {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      const lowerUrl = fullUrl.toLowerCase();
+      if (lowerUrl.includes('/auth/me') || lowerUrl.includes('/auth/refresh')) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+      }
     }
-    const error = new Error(responseData?.message || 'An error occurred while fetching the data.');
+    const error = new Error(responseData?.error || responseData?.message || 'An error occurred while fetching the data.');
     (error as any).status = response.status;
     (error as any).data = responseData;
     throw error;

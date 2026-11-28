@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
+import { authFetch } from '@/lib/auth-fetch';
 
 export default function PartnerReferralPage() {
   const [referralCode, setReferralCode] = useState('');
@@ -13,13 +14,13 @@ export default function PartnerReferralPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const resMe = await fetch('/api/v1/auth/me', { credentials: 'include' });
+        const resMe = await authFetch('/api/v1/auth/me');
         const dataMe = await resMe.json();
         const code = dataMe.user?.referralCode || 'NO-CODE-YET';
         setReferralCode(code);
 
         if (code !== 'NO-CODE-YET') {
-          const resStats = await fetch(`/api/v1/referrals/code/${code}`, { credentials: 'include' });
+          const resStats = await authFetch(`/api/v1/referrals/code/${code}`);
           if (resStats.ok) {
             const dataStats = await resStats.json();
             setStats({

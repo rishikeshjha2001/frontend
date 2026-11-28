@@ -31,7 +31,7 @@ export function useMyBookings() {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await apiClient.get<any>('/api/v1/bookings/me');
+      const response = await apiClient.get<any>('/api/v1/bookings/my');
       setBookings(response.data);
     } catch (err: any) {
       setError(err);

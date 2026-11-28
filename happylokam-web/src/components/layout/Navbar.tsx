@@ -38,7 +38,7 @@ export function Navbar() {
       featured: {
         title: "Top Photographers",
         desc: "Capture every moment perfectly.",
-        img: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?q=80&w=600&auto=format&fit=crop",
+        img: "",
         link: "/search?category=photography"
       }
     },
@@ -53,7 +53,7 @@ export function Navbar() {
       featured: {
         title: "Luxury Decor",
         desc: "Transform your venue with floral magic.",
-        img: "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?q=80&w=600&auto=format&fit=crop",
+        img: "",
         link: "/search?category=decor"
       }
     }
@@ -62,10 +62,10 @@ export function Navbar() {
   return (
     <nav className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-xl border-b border-rose-100 shadow-sm transition-all duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-24">
+        <div className="flex justify-between items-center h-16 md:h-20">
           {/* Logo */}
           <div className="flex-shrink-0 flex items-center">
-            <Link href="/" className="text-4xl font-playfair font-black tracking-tight text-rose-600 drop-shadow-sm hover:scale-105 transition-transform">
+            <Link href="/" className="text-2xl sm:text-3xl md:text-4xl font-playfair font-black tracking-tight text-rose-600 drop-shadow-sm hover:scale-105 transition-transform">
               happylokam
             </Link>
           </div>
@@ -85,7 +85,7 @@ export function Navbar() {
                 {activeDropdown === 'venues' && (
                   <motion.div 
                     initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} transition={{ duration: 0.2 }}
-                    className="absolute left-1/2 -translate-x-1/2 top-24 w-[600px] bg-white rounded-3xl shadow-[0_20px_50px_rgba(225,29,72,0.1)] border border-rose-100 overflow-hidden flex"
+                    className="absolute left-1/2 -translate-x-1/2 top-20 w-[92vw] max-w-[600px] bg-white rounded-3xl shadow-[0_20px_50px_rgba(225,29,72,0.1)] border border-rose-100 overflow-hidden flex"
                   >
                     <div className="w-1/2 p-6 flex flex-col justify-center">
                       <h3 className="text-rose-600 font-black uppercase tracking-widest text-xs mb-4">Explore Venues</h3>
@@ -122,7 +122,7 @@ export function Navbar() {
                 {activeDropdown === 'vendors' && (
                   <motion.div 
                     initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} transition={{ duration: 0.2 }}
-                    className="absolute left-1/2 -translate-x-1/2 top-24 w-[600px] bg-white rounded-3xl shadow-[0_20px_50px_rgba(225,29,72,0.1)] border border-rose-100 overflow-hidden flex"
+                    className="absolute left-1/2 -translate-x-1/2 top-20 w-[92vw] max-w-[600px] bg-white rounded-3xl shadow-[0_20px_50px_rgba(225,29,72,0.1)] border border-rose-100 overflow-hidden flex"
                   >
                     <div className="w-1/2 p-6 flex flex-col justify-center">
                       <h3 className="text-rose-600 font-black uppercase tracking-widest text-xs mb-4">Explore Vendors</h3>
@@ -133,8 +133,10 @@ export function Navbar() {
                       ))}
                     </div>
                     <div className="w-1/2 p-4">
-                      <div className="relative w-full h-full rounded-2xl overflow-hidden group/card block">
-                        <img src={navData.vendors.featured.img} className="absolute inset-0 w-full h-full object-cover group-hover/card:scale-110 transition-transform duration-700" alt="Featured" />
+                      <div className="relative w-full h-full rounded-2xl overflow-hidden group/card block bg-gradient-to-br from-rose-600 via-rose-800 to-slate-900">
+                        {navData.vendors.featured.img && (
+                          <img src={navData.vendors.featured.img} className="absolute inset-0 w-full h-full object-cover group-hover/card:scale-110 transition-transform duration-700" alt="Featured" />
+                        )}
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent" />
                         <div className="absolute bottom-0 left-0 p-6 w-full">
                           <h4 className="text-white font-playfair font-black text-2xl mb-1">{navData.vendors.featured.title}</h4>
@@ -159,7 +161,7 @@ export function Navbar() {
                 {activeDropdown === 'planning' && (
                   <motion.div 
                     initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} transition={{ duration: 0.2 }}
-                    className="absolute left-1/2 -translate-x-1/2 top-24 w-[600px] bg-white rounded-3xl shadow-[0_20px_50px_rgba(225,29,72,0.1)] border border-rose-100 overflow-hidden flex"
+                    className="absolute left-1/2 -translate-x-1/2 top-20 w-[92vw] max-w-[600px] bg-white rounded-3xl shadow-[0_20px_50px_rgba(225,29,72,0.1)] border border-rose-100 overflow-hidden flex"
                   >
                     <div className="w-1/2 p-6 flex flex-col justify-center">
                       <h3 className="text-rose-600 font-black uppercase tracking-widest text-xs mb-4">Planning & Decor</h3>
@@ -170,8 +172,10 @@ export function Navbar() {
                       ))}
                     </div>
                     <div className="w-1/2 p-4">
-                      <div className="relative w-full h-full rounded-2xl overflow-hidden group/card block">
-                        <img src={navData.planning.featured.img} className="absolute inset-0 w-full h-full object-cover group-hover/card:scale-110 transition-transform duration-700" alt="Featured" />
+                      <div className="relative w-full h-full rounded-2xl overflow-hidden group/card block bg-gradient-to-br from-purple-700 via-rose-700 to-slate-900">
+                        {navData.planning.featured.img && (
+                          <img src={navData.planning.featured.img} className="absolute inset-0 w-full h-full object-cover group-hover/card:scale-110 transition-transform duration-700" alt="Featured" />
+                        )}
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent" />
                         <div className="absolute bottom-0 left-0 p-6 w-full">
                           <h4 className="text-white font-playfair font-black text-2xl mb-1">{navData.planning.featured.title}</h4>
@@ -260,7 +264,7 @@ export function Navbar() {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="lg:hidden bg-white border-t border-rose-50 overflow-hidden shadow-xl"
+            className="lg:hidden bg-white border-t border-rose-50 overflow-y-auto max-h-[calc(100vh-4rem)] shadow-xl"
           >
             <div className="px-4 pt-4 pb-6 space-y-3">
               <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-2 text-base font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-600 rounded-lg">Home</Link>

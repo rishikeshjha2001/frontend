@@ -6,55 +6,58 @@ import { Search, MapPin, Calendar, Star, Filter, SlidersHorizontal, ChevronDown,
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '@/lib/api-client';
-import { detectOccasion, OccasionHierarchy, OccasionSubCategory } from '@/constants/celebrationHierarchy';
+import {
+  detectOccasion,
+  OCCASION_HIERARCHIES,
+  OccasionHierarchy,
+  OccasionSubCategory,
+  PRIMARY_CELEBRATION_TABS,
+  DEFAULT_ALL_SUBCATEGORIES,
+  PrimaryCelebrationTab,
+} from '@/constants/celebrationHierarchy';
 import { resolvePhotoUri } from '@/utils/photo';
+import { WebLeftMultiTabFilters } from '@/components/WebLeftMultiTabFilters';
 
-const CATEGORIES = [
-  'All',
-  'Wedding & Reception',
-  'Birthday Party',
-  'Haldi & Sangeet',
-  'Anniversary',
-  'Bachelor Party',
-  'Kitty Party',
-  'Pool Party',
-  'Corporate Events',
-  'Cocktail & DJ Night',
-  'Festive Puja & Katha',
-  'Baby Shower',
-  'Reunion & Farewell',
-  'Venues',
-  'Restaurants & Restro',
-  'Catering',
-  'Photography',
-  'Decorators',
-  'DJ & Sound',
-  'Pandit',
-  'Bridal Makeup',
-  'Dandiya',
-];
+const resolveWebCelebrationTab = (val?: string): string => {
+  if (!val) return 'ALL';
+  const clean = val.trim().toLowerCase();
+  if (clean === 'all' || clean === 'all celebrations') return 'ALL';
+  const directMatch = PRIMARY_CELEBRATION_TABS.find(
+    (t) => t.id.toLowerCase() === clean || t.label.toLowerCase() === clean
+  );
+  if (directMatch) return directMatch.id;
+  const detected = detectOccasion('', clean);
+  if (detected) return detected.id;
+  if (clean.includes('wedding') || clean.includes('mandap') || clean.includes('shaadi')) return 'WEDDING';
+  if (clean.includes('birthday') || clean.includes('bday')) return 'BIRTHDAY';
+  if (clean.includes('corporate') || clean.includes('office')) return 'CORPORATE';
+  if (clean.includes('haldi') || clean.includes('sangeet')) return 'HALDI_SANGEET';
+  if (clean.includes('anniversary')) return 'ANNIVERSARY';
+  if (clean.includes('restro') || clean.includes('restaurant') || clean.includes('cafe') || clean.includes('dining')) return 'RESTAURANT';
+  if (clean.includes('cater')) return 'CATERING';
+  if (clean.includes('venue') || clean.includes('banquet') || clean.includes('hall')) return 'VENUE';
+  if (clean.includes('bachelor')) return 'BACHELOR_PARTY';
+  if (clean.includes('kitty')) return 'KITTY_PARTY';
+  if (clean.includes('pool')) return 'POOL_PARTY';
+  if (clean.includes('puja') || clean.includes('katha') || clean.includes('festive') || clean.includes('pandit')) return 'FESTIVE_PUJA';
+  if (clean.includes('baby')) return 'BABY_SHOWER';
+  if (clean.includes('reunion') || clean.includes('farewell')) return 'REUNION';
+  return 'ALL';
+};
 
-const CATEGORY_CHIPS = [
-  { id: 'All', label: 'All', icon: '🌟' },
-  { id: 'Wedding & Reception', label: 'Wedding & Reception', icon: '👑' },
-  { id: 'Birthday Party', label: 'Birthday Party', icon: '🎂' },
-  { id: 'Haldi & Sangeet', label: 'Haldi & Sangeet', icon: '💛' },
-  { id: 'Anniversary', label: 'Anniversary', icon: '💑' },
-  { id: 'Bachelor Party', label: 'Bachelor Party', icon: '🎉' },
-  { id: 'Kitty Party', label: 'Kitty Party', icon: '☕' },
-  { id: 'Pool Party', label: 'Pool Party', icon: '🏊‍♂️' },
-  { id: 'Corporate Events', label: 'Corporate Events', icon: '💼' },
-  { id: 'Cocktail & DJ Night', label: 'Cocktail & DJ', icon: '🍸' },
-  { id: 'Festive Puja & Katha', label: 'Festive Puja', icon: '🪔' },
-  { id: 'Baby Shower', label: 'Baby Shower', icon: '👶' },
-  { id: 'Venues', label: 'Banquet Halls', icon: '🏛️' },
-  { id: 'Restaurants & Restro', label: 'Restros & Cafes', icon: '🍽️' },
-  { id: 'Catering', label: 'Catering', icon: '🍛' },
-  { id: 'Decorators', label: 'Decorators', icon: '🌸' },
-  { id: 'DJ & Sound', label: 'DJ & Sound', icon: '🎵' },
-  { id: 'Photography', label: 'Photography', icon: '📸' },
-  { id: 'Bridal Makeup', label: 'Bridal Makeup', icon: '💄' },
-];
+const resolveServiceSearchFallback = (rawCat?: string): string => {
+  if (!rawCat) return '';
+  const c = rawCat.trim().toLowerCase();
+  if (c.includes('photo') || c.includes('cinema') || c.includes('drone') || c.includes('shoot')) return 'Photography';
+  if (c.includes('decor') || c.includes('floral') || c.includes('mandap') || c.includes('stage')) return 'Decoration';
+  if (c.includes('dj') || c.includes('sound') || c.includes('music') || c.includes('dhol')) return 'DJ';
+  if (c.includes('makeup') || c.includes('bridal') || c.includes('makeover') || c.includes('beauty')) return 'Makeup';
+  if (c.includes('mehndi') || c.includes('henna') || c.includes('mehendi')) return 'Mehndi';
+  if (c.includes('pandit') || c.includes('priest') || c.includes('puja') || c.includes('vedic') || c.includes('katha') || c.includes('hawan')) return 'Pandit';
+  if (c.includes('choreo') || c.includes('dance')) return 'Choreography';
+  if (c.includes('entertain') || c.includes('magician') || c.includes('anchor')) return 'Entertainer';
+  return '';
+};
 
 interface ExplorePageProps {
   initialQuery?: string;
@@ -76,7 +79,9 @@ function ExplorePageInner({
 
   const [query, setQuery] = useState(urlQuery || initialQuery);
   const [location, setLocation] = useState(urlLocation || initialLocation);
-  const [category, setCategory] = useState(urlCategory || initialCategory);
+  const [category, setCategory] = useState(() => {
+    return resolveWebCelebrationTab(urlOccasion || urlCategory || initialCategory);
+  });
   const [priceRange, setPriceRange] = useState(500000);
   const [ratingFilter, setRatingFilter] = useState(0);
   const [capacityFilter, setCapacityFilter] = useState('all');
@@ -97,20 +102,91 @@ function ExplorePageInner({
   const [hawanKitOnly, setHawanKitOnly] = useState(false);
   const [selectedCuisines, setSelectedCuisines] = useState<string[]>([]);
   const [selectedSubCategory, setSelectedSubCategory] = useState<string>(urlSubCategory || 'ALL');
+  const [minPrice, setMinPrice] = useState(0);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
 
   const [listings, setListings] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(true);
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [sortBy, setSortBy] = useState('Relevance');
 
-  const detectedOccasion = useMemo(() => {
-    return detectOccasion(query, category);
-  }, [query, category]);
+  const resetAllFilters = () => {
+    setQuery('');
+    setLocation('');
+    setCategory('ALL');
+    setSelectedSubCategory('ALL');
+    setPriceRange(500000);
+    setMinPrice(0);
+    setRatingFilter(0);
+    setCapacityFilter('all');
+    setFoodFilter('all');
+    setSelectedAmenities([]);
+    setValetOnly(false);
+    setAcOnly(false);
+    setDroneOnly(false);
+    setAlbumOnly(false);
+    setColdPyroOnly(false);
+    setDryIceOnly(false);
+    setFreshFlowersOnly(false);
+    setNeonSignOnly(false);
+    setDoorstepOnly(false);
+    setAirbrushOnly(false);
+    setHawanKitOnly(false);
+    setSelectedCuisines([]);
+    setSelectedTags([]);
+    setVerifiedOnly(false);
+    setSortBy('Relevance');
+  };
+
+  const activeFilterCount = [
+    category !== 'ALL' && category !== 'All',
+    selectedSubCategory !== 'ALL',
+    Boolean(location.trim()),
+    minPrice > 0 || priceRange < 500000,
+    ratingFilter > 0,
+    capacityFilter !== 'all',
+    foodFilter !== 'all',
+    valetOnly,
+    acOnly,
+    droneOnly,
+    albumOnly,
+    coldPyroOnly,
+    dryIceOnly,
+    freshFlowersOnly,
+    neonSignOnly,
+    doorstepOnly,
+    airbrushOnly,
+    hawanKitOnly,
+    verifiedOnly,
+    selectedTags.length > 0,
+    sortBy !== 'Relevance',
+  ].filter(Boolean).length;
+
+  const activeOccasionHierarchy = useMemo(() => {
+    if (category !== 'ALL' && category !== 'All') {
+      const direct = OCCASION_HIERARCHIES[category];
+      if (direct) return direct;
+      return detectOccasion('', category) || null;
+    }
+    if (query.trim()) {
+      return detectOccasion(query, '') || null;
+    }
+    return null;
+  }, [category, query]);
+
+  const currentSubCategories: OccasionSubCategory[] = useMemo(() => {
+    if (activeOccasionHierarchy) {
+      return activeOccasionHierarchy.subCategories;
+    }
+    return DEFAULT_ALL_SUBCATEGORIES;
+  }, [activeOccasionHierarchy]);
 
   useEffect(() => {
     setSelectedSubCategory(urlSubCategory || 'ALL');
-  }, [category, query, urlSubCategory]);
+  }, [category, urlSubCategory]);
 
   useEffect(() => {
     if (urlQuery) setQuery(urlQuery);
@@ -119,56 +195,78 @@ function ExplorePageInner({
     if (urlLocation) setLocation(urlLocation);
     else if (initialLocation) setLocation(initialLocation);
 
-    if (urlCategory) {
-      const match = CATEGORIES.find(c => c.toLowerCase() === urlCategory.toLowerCase());
-      setCategory(match || urlCategory);
-    } else if (urlOccasion) {
-      const match = CATEGORIES.find(c => c.toLowerCase().includes(urlOccasion.toLowerCase()));
-      setCategory(match || urlOccasion);
-    } else if (initialCategory) {
-      setCategory(initialCategory);
+    const incoming = urlOccasion || urlCategory || initialCategory;
+    if (incoming) {
+      const resolvedTab = resolveWebCelebrationTab(incoming);
+      setCategory(resolvedTab);
+      if (resolvedTab === 'ALL' && !urlQuery && !initialQuery) {
+        const c = incoming.trim().toLowerCase();
+        if (c.includes('photo') || c.includes('cinema') || c.includes('drone') || c.includes('shoot')) {
+          setSelectedSubCategory('all-photo');
+        } else if (c.includes('decor') || c.includes('floral') || c.includes('mandap') || c.includes('stage')) {
+          setSelectedSubCategory('all-decor');
+        } else if (c.includes('dj') || c.includes('sound') || c.includes('music') || c.includes('dhol')) {
+          setSelectedSubCategory('all-dj');
+        } else if (c.includes('makeup') || c.includes('bridal') || c.includes('makeover') || c.includes('beauty')) {
+          setSelectedSubCategory('all-makeup');
+        } else if (c.includes('mehndi') || c.includes('henna')) {
+          setSelectedSubCategory('all-mehndi');
+        } else if (c.includes('pandit') || c.includes('priest') || c.includes('puja') || c.includes('vedic') || c.includes('katha')) {
+          setSelectedSubCategory('all-pandit');
+        } else if (c.includes('package') || c.includes('combo')) {
+          setSelectedSubCategory('all-packages');
+        } else {
+          const svcFallback = resolveServiceSearchFallback(incoming);
+          if (svcFallback) setQuery(svcFallback);
+        }
+      }
     }
   }, [urlQuery, urlLocation, urlCategory, urlOccasion, initialQuery, initialLocation, initialCategory]);
 
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
+  const loadExploreCatalog = async () => {
+    setLoading(true);
+    setFetchError(null);
+    try {
+      const [listingsRes, eventsRes, sectionsRes]: [any, any, any] = await Promise.all([
+        apiClient.get('/listings'),
+        apiClient.get('/events').catch(() => ({ data: [] })),
+        apiClient.get('/sections').catch(() => ({ data: [] }))
+      ]);
+      const secItems = (sectionsRes.data || []).flatMap((s: any) =>
+        (s.items || []).map((it: any) => ({
+          id: it.id,
+          title: it.title,
+          category: it.type || it.itemType || s.title || 'Celebration',
+          city: it.location || 'All India',
+          price: it.price || 0,
+          rating: it.rating || 4.9,
+          image: it.image,
+          badge: it.cornerTag || it.tag || it.badge,
+          itemType: it.itemType,
+          supportedCelebrations: it.supportedCelebrations,
+          pricePerPlateVeg: it.pricePerPlateVeg,
+          pricePerPlateNonVeg: it.pricePerPlateNonVeg,
+          maxGuests: it.maxGuests,
+          amenitiesPolicy: it.amenitiesPolicy || {},
+        }))
+      );
+      const combined = [...(listingsRes.data || []), ...secItems];
+      setListings(combined);
+      setEvents(eventsRes.data || []);
+    } catch (err: any) {
+      setFetchError(err?.message || 'Unable to load venues and services right now. Please check your connection and retry.');
+      setListings([]);
+      setEvents([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     document.title = "Explore | happylokam";
-    const fetchAll = async () => {
-      setLoading(true);
-      try {
-        const [listingsRes, eventsRes, sectionsRes]: [any, any, any] = await Promise.all([
-          apiClient.get('/listings').catch(() => ({ data: [] })),
-          apiClient.get('/events').catch(() => ({ data: [] })),
-          apiClient.get('/sections').catch(() => ({ data: [] }))
-        ]);
-        const secItems = (sectionsRes.data || []).flatMap((s: any) =>
-          (s.items || []).map((it: any) => ({
-            id: it.id,
-            title: it.title,
-            category: it.type || it.itemType || s.title || 'Celebration',
-            city: it.location || 'All India',
-            price: it.price || 0,
-            rating: it.rating || 4.9,
-            image: it.image,
-            badge: it.cornerTag || it.tag || it.badge,
-            itemType: it.itemType,
-            supportedCelebrations: it.supportedCelebrations,
-            pricePerPlateVeg: it.pricePerPlateVeg,
-            pricePerPlateNonVeg: it.pricePerPlateNonVeg,
-            maxGuests: it.maxGuests,
-            amenitiesPolicy: it.amenitiesPolicy || {},
-          }))
-        );
-        const combined = [...(listingsRes.data || []), ...secItems];
-        setListings(combined);
-        setEvents(eventsRes.data || []);
-      } catch (err) {
-        setListings([]);
-        setEvents([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchAll();
+    loadExploreCatalog();
   }, []);
 
   const filteredListings = listings
@@ -201,53 +299,58 @@ function ExplorePageInner({
 
       const matchesLoc = location === '' || l.city?.toLowerCase().includes(location.toLowerCase());
 
-      const catLower = category.toLowerCase();
-      let matchesCat = category === 'All';
-      if (!matchesCat) {
-        if (catLower.includes('cater')) {
-          matchesCat = lCat.includes('cater') || lTitle.includes('cater') || lTitle.includes('buffet') || lTitle.includes('food') || Boolean(l.pricePerPlateVeg) || Boolean(l.pricePerPlateNonVeg);
-        } else if (catLower.includes('restro') || catLower.includes('restaurant')) {
-          matchesCat = lCat.includes('restro') || lCat.includes('restaurant') || lCat.includes('cafe') || lCat.includes('lounge') || lCat.includes('dining') ||
-            lTitle.includes('restro') || lTitle.includes('restaurant') || lTitle.includes('cafe') || lTitle.includes('lounge') || lTitle.includes('dining') || lTitle.includes('bistro');
-        } else if (catLower.includes('venue') || catLower.includes('banquet') || catLower === 'venues') {
-          matchesCat = lCat.includes('venue') || lCat.includes('hall') || lTitle.includes('banquet') || lTitle.includes('hall') || lTitle.includes('lawn') || lTitle.includes('palace') || lTitle.includes('resort');
-        } else if (catLower.includes('photo')) {
-          matchesCat = lCat.includes('photo') || lCat.includes('cinema') || lTitle.includes('photo') || lTitle.includes('cinema') || lTitle.includes('shoot');
-        } else if (catLower.includes('dj') || catLower.includes('sound')) {
-          matchesCat = lCat.includes('dj') || lCat.includes('sound') || lCat.includes('music') || lTitle.includes('dj') || lTitle.includes('sound') || lTitle.includes('music');
-        } else if (catLower.includes('decor')) {
-          matchesCat = lCat.includes('decor') || lTitle.includes('decor') || lTitle.includes('floral') || lTitle.includes('balloon');
-        } else if (catLower.includes('makeup')) {
-          matchesCat = lCat.includes('makeup') || lTitle.includes('makeup') || lTitle.includes('bridal');
-        } else if (catLower.includes('mehndi')) {
-          matchesCat = lCat.includes('mehndi') || lCat.includes('henna') || lTitle.includes('mehndi');
-        } else if (catLower.includes('pandit') || catLower.includes('puja')) {
-          matchesCat = lCat.includes('pandit') || lCat.includes('puja') || lTitle.includes('pandit') || lTitle.includes('puja') || celebStr.includes('puja');
-        } else if (catLower.includes('wedding')) {
-          matchesCat = celebStr.includes('wedding') || lCat.includes('wedding') || lTitle.includes('wedding') || lCat.includes('venue') || lTitle.includes('mandap') || lTitle.includes('banquet');
-        } else if (catLower.includes('birthday')) {
-          matchesCat = celebStr.includes('birthday') || lCat.includes('birthday') || lTitle.includes('birthday') || lTitle.includes('cake');
-        } else if (catLower.includes('haldi')) {
-          matchesCat = celebStr.includes('haldi') || lCat.includes('haldi') || celebStr.includes('sangeet');
-        } else if (catLower.includes('anniversary')) {
-          matchesCat = celebStr.includes('anniversary') || lCat.includes('anniversary');
-        } else if (catLower.includes('bachelor')) {
-          matchesCat = celebStr.includes('bachelor') || lCat.includes('bachelor');
-        } else if (catLower.includes('kitty')) {
-          matchesCat = celebStr.includes('kitty') || lCat.includes('kitty');
-        } else if (catLower.includes('pool')) {
-          matchesCat = celebStr.includes('pool') || lCat.includes('pool');
-        } else if (catLower.includes('corporate')) {
-          matchesCat = celebStr.includes('office') || celebStr.includes('corporate') || lCat.includes('corporate');
-        } else if (catLower.includes('cocktail')) {
-          matchesCat = celebStr.includes('cocktail') || lCat.includes('dj') || lCat.includes('cocktail');
-        } else if (catLower.includes('baby')) {
-          matchesCat = celebStr.includes('baby') || lCat.includes('baby');
-        } else if (catLower.includes('reunion')) {
-          matchesCat = celebStr.includes('reunion') || lCat.includes('reunion');
-        } else {
-          matchesCat = lCat.includes(catLower) || celebStr.includes(catLower) || lTitle.includes(catLower);
+      // 1. Primary Celebration Filter
+      if (category !== 'ALL' && category !== 'All') {
+        const hierarchy = OCCASION_HIERARCHIES[category];
+        const tabIdLower = category.toLowerCase();
+        const tabAliases = (hierarchy?.aliases || []).map((a) => a.toLowerCase());
+
+        let matchesCat = false;
+        if (
+          celebStr.includes(tabIdLower) ||
+          tabAliases.some((alias) => celebStr.includes(alias)) ||
+          lCat.includes(tabIdLower) ||
+          tabAliases.some((alias) => lCat.includes(alias)) ||
+          lTitle.includes(tabIdLower) ||
+          tabAliases.some((alias) => lTitle.includes(alias))
+        ) {
+          matchesCat = true;
         }
+
+        if (category === 'RESTAURANT') {
+          matchesCat =
+            matchesCat ||
+            lCat.includes('restro') ||
+            lCat.includes('restaurant') ||
+            lCat.includes('cafe') ||
+            lCat.includes('dining') ||
+            lTitle.includes('restro') ||
+            lTitle.includes('restaurant') ||
+            lTitle.includes('cafe') ||
+            lTitle.includes('dining') ||
+            lTitle.includes('hotel');
+        } else if (category === 'CATERING') {
+          matchesCat =
+            matchesCat ||
+            lCat.includes('cater') ||
+            lTitle.includes('catering') ||
+            lTitle.includes('buffet') ||
+            Boolean(l.pricePerPlateVeg) ||
+            celebStr.includes('cater') ||
+            lTitle.includes('food');
+        } else if (category === 'VENUE') {
+          matchesCat =
+            matchesCat ||
+            lCat.includes('venue') ||
+            lCat.includes('hall') ||
+            lTitle.includes('banquet') ||
+            lTitle.includes('hall') ||
+            lTitle.includes('palace') ||
+            lTitle.includes('lawn') ||
+            lTitle.includes('resort');
+        }
+
+        if (!matchesCat) return false;
       }
 
       // Capacity Filter
@@ -262,14 +365,15 @@ function ExplorePageInner({
       // Food / Dietary Filter
       if (foodFilter === 'veg_only' && l.pricePerPlateNonVeg && !l.pricePerPlateVeg) return false;
       if (foodFilter === 'non_veg' && !l.pricePerPlateNonVeg) return false;
+      if (foodFilter === 'veg_nonveg' && !(l.pricePerPlateVeg && l.pricePerPlateNonVeg)) return false;
 
       // Category-Specific Dynamic Sub-Filters
       const ap = typeof l.amenitiesPolicy === 'string'
         ? (() => { try { return JSON.parse(l.amenitiesPolicy); } catch { return {}; } })()
         : (l.amenitiesPolicy || {});
 
-      if (valetOnly && !ap.hasValetParking) return false;
-      if (acOnly && !ap.hasAc) return false;
+      if (valetOnly && !ap.hasValetParking && !ap.valetAvailable) return false;
+      if (acOnly && !ap.hasAc && !ap.centralAc) return false;
       if (droneOnly && !ap.photoHasDrone) return false;
       if (albumOnly && !ap.photoAlbumPages) return false;
       if (coldPyroOnly && !(Number(ap.specialFxRates?.coldPyroPrice) > 0)) return false;
@@ -286,12 +390,12 @@ function ExplorePageInner({
       }
 
       // Occasion Sub-Category Service Filter
-      if (selectedSubCategory !== 'ALL' && detectedOccasion) {
-        const sub = detectedOccasion.subCategories.find(s => s.id === selectedSubCategory);
+      if (selectedSubCategory !== 'ALL') {
+        const sub = currentSubCategories.find(s => s.id === selectedSubCategory);
         if (sub && sub.categoryKey !== 'ALL') {
           const lCat = String(l.category || '').toUpperCase();
           const lTitle = String(l.title || '').toLowerCase();
-          const lType = String(l.itemType || '').toUpperCase();
+          const lType = String(l.itemType || l.type || '').toUpperCase();
           const key = sub.categoryKey;
           let matchesSub = false;
 
@@ -330,12 +434,31 @@ function ExplorePageInner({
         }
       }
 
-      return matchesQuery && matchesLoc && matchesCat && l.price <= priceRange && l.rating >= ratingFilter;
+      if (verifiedOnly && l.partner && l.partner.isVerified === false) return false;
+
+      if (selectedTags.length > 0) {
+        const tagHay = [
+          l.subCategory,
+          l.title,
+          l.name,
+          l.description,
+          l.category,
+          ...(Array.isArray(l.tags) ? l.tags : []),
+          ...(Array.isArray(l.features) ? l.features : []),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!selectedTags.every((t) => tagHay.includes(t.toLowerCase()))) return false;
+      }
+
+      const itemPrice = Number(l.price || 0);
+      return matchesQuery && matchesLoc && itemPrice >= minPrice && itemPrice <= priceRange && (l.rating || 0) >= ratingFilter;
     })
     .sort((a, b) => {
-      if (sortBy === 'Price: Low to High') return a.price - b.price;
-      if (sortBy === 'Price: High to Low') return b.price - a.price;
-      if (sortBy === 'Rating: High to Low') return b.rating - a.rating;
+      if (sortBy === 'Price: Low to High') return Number(a.price || 0) - Number(b.price || 0);
+      if (sortBy === 'Price: High to Low') return Number(b.price || 0) - Number(a.price || 0);
+      if (sortBy === 'Rating: High to Low' || sortBy === 'Highest Rated') return Number(b.rating || 0) - Number(a.rating || 0);
       return 0; // Relevance
     });
 
@@ -348,7 +471,7 @@ function ExplorePageInner({
 
     const matchesLoc = location === '' || e.location?.toLowerCase().includes(location.toLowerCase());
 
-    const matchesCat = category === 'All' ||
+    const matchesCat = category === 'ALL' || category === 'All' ||
       e.category?.toLowerCase() === category.toLowerCase() ||
       (category === 'Navratri Dandiya' && (e.category?.toLowerCase().includes('dandiya') || e.title?.toLowerCase().includes('dandiya'))) ||
       (category === 'Dandiya' && (e.category?.toLowerCase().includes('dandiya') || e.title?.toLowerCase().includes('dandiya')));
@@ -357,327 +480,323 @@ function ExplorePageInner({
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 pt-24 pb-20">
+    <div className="min-h-screen bg-slate-50 pt-0 pb-20 overflow-x-clip">
 
       {/* Search Header */}
-      <div className="bg-white border-b border-gray-200 shadow-sm sticky top-[88px] z-40">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex-1 w-full flex items-center bg-slate-100 rounded-full px-4 py-2 border border-transparent focus-within:border-rose-300 focus-within:bg-white transition-all shadow-inner">
-            <Search className="w-5 h-5 text-slate-400 mr-2" />
+      <div className="bg-white border-b border-gray-200 shadow-sm sticky top-16 md:top-20 z-40">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3.5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 md:gap-4">
+          <div className="flex-1 w-full flex items-center bg-slate-100 rounded-full px-3.5 sm:px-4 py-2 border border-transparent focus-within:border-rose-300 focus-within:bg-white transition-all shadow-inner">
+            <Search className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 mr-2 shrink-0" />
             <input
               type="text"
-              placeholder="Search for Weddings, Birthdays, Venues, Catering, Decorators..."
+              placeholder="Search Weddings, Venues, Catering..."
               value={query}
               onChange={e => setQuery(e.target.value)}
-              className="w-full bg-transparent outline-none text-slate-800 text-sm font-medium placeholder:text-slate-500"
+              className="w-full bg-transparent outline-none text-slate-800 text-xs sm:text-sm font-medium placeholder:text-slate-500"
             />
           </div>
-          <div className="flex-1 w-full flex items-center bg-slate-100 rounded-full px-4 py-2 border border-transparent focus-within:border-rose-300 focus-within:bg-white transition-all shadow-inner">
-            <MapPin className="w-5 h-5 text-slate-400 mr-2" />
-            <input
-              type="text"
-              placeholder="City or Location"
-              value={location}
-              onChange={e => setLocation(e.target.value)}
-              className="w-full bg-transparent outline-none text-slate-800 text-sm font-medium placeholder:text-slate-500"
-            />
+          <div className="flex items-center gap-2 md:flex-1">
+            <div className="flex-1 flex items-center bg-slate-100 rounded-full px-3.5 sm:px-4 py-2 border border-transparent focus-within:border-rose-300 focus-within:bg-white transition-all shadow-inner min-w-0">
+              <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 mr-2 shrink-0" />
+              <input
+                type="text"
+                placeholder="City or Location"
+                value={location}
+                onChange={e => setLocation(e.target.value)}
+                className="w-full bg-transparent outline-none text-slate-800 text-xs sm:text-sm font-medium placeholder:text-slate-500"
+              />
+            </div>
+            <button
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                  setIsMobileFilterOpen(true);
+                } else {
+                  setIsFilterOpen(!isFilterOpen);
+                }
+              }}
+              className={`flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full font-bold text-xs sm:text-sm transition-all shrink-0 ${activeFilterCount > 0 || isFilterOpen ? 'bg-rose-100 text-rose-700 border border-rose-200 shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'}`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] sm:text-[11px] font-black">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
           </div>
-          <button
-            onClick={() => setIsFilterOpen(!isFilterOpen)}
-            className={`flex items-center gap-2 px-6 py-2.5 rounded-full font-bold text-sm transition-all ${isFilterOpen ? 'bg-rose-100 text-rose-700 border border-rose-200 shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'}`}
-          >
-            <SlidersHorizontal className="w-4 h-4" /> Filters {category !== 'All' || capacityFilter !== 'all' || foodFilter !== 'all' ? '(Active)' : ''}
-          </button>
         </div>
       </div>
 
-      {/* Quick Category & Celebration Chips Carousel */}
-      <div className="bg-white border-b border-slate-200/80 shadow-xs sticky top-[152px] md:top-[160px] z-30 overflow-x-auto py-2.5 px-4">
+      {/* Tier 1: Primary Celebration Categories Carousel */}
+      <div className="bg-white border-b border-slate-200/80 shadow-xs md:sticky md:top-[148px] z-30 overflow-x-auto py-2.5 px-3 sm:px-4">
         <div className="max-w-7xl mx-auto flex items-center gap-2">
-          {CATEGORY_CHIPS.map(chip => {
-            const isSelected = category === chip.id;
+          {PRIMARY_CELEBRATION_TABS.map((tab) => {
+            const isSelected = category === tab.id;
             return (
               <button
-                key={chip.id}
-                onClick={() => setCategory(chip.id)}
+                key={tab.id}
+                onClick={() => {
+                  setCategory(tab.id);
+                  setSelectedSubCategory('ALL');
+                }}
                 className={`whitespace-nowrap px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${isSelected
-                    ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30 ring-2 ring-rose-600 ring-offset-1 scale-105'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/70'
+                  ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30 ring-2 ring-rose-600 ring-offset-1 scale-105'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/70'
                   }`}
               >
-                <span>{chip.icon}</span>
-                <span>{chip.label}</span>
+                <span>{tab.icon}</span>
+                <span>{tab.label}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Dynamic Occasion Sub-Category Ribbon */}
-      {detectedOccasion && (
-        <div className="bg-linear-to-r from-rose-50/90 via-white to-amber-50/70 border-b border-rose-200/60 shadow-xs py-3 px-4 transition-all">
-          <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">{detectedOccasion.icon}</span>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-extrabold text-slate-900 tracking-tight">{detectedOccasion.title} Sub-Categories</h3>
-                  <span className="bg-rose-100 text-rose-700 text-[10px] font-black px-2 py-0.5 rounded-full">{detectedOccasion.badgeTag}</span>
-                </div>
-                <p className="text-xs text-slate-500 font-medium">{detectedOccasion.bannerSubtitle}</p>
+      {/* Tier 2: Dynamic Occasion Sub-Category Ribbon */}
+      <div className="bg-linear-to-r from-rose-50/90 via-white to-amber-50/70 border-b border-rose-200/60 shadow-xs py-3 px-3 sm:px-4 transition-all">
+        <div className="max-w-7xl mx-auto flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xl">{activeOccasionHierarchy ? activeOccasionHierarchy.icon : '✨'}</span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-extrabold text-slate-900 tracking-tight">
+                  {activeOccasionHierarchy ? `${activeOccasionHierarchy.title} Sub-Categories` : 'Popular Celebration Categories'}
+                </h3>
+                <span className="bg-rose-100 text-rose-700 text-[10px] font-black px-2 py-0.5 rounded-full">
+                  {activeOccasionHierarchy ? activeOccasionHierarchy.badgeTag : '✨ Verified Services'}
+                </span>
               </div>
-            </div>
-
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 custom-scrollbar">
-              {detectedOccasion.subCategories.map((sub) => {
-                const isActive = selectedSubCategory === sub.id || (selectedSubCategory === 'ALL' && sub.categoryKey === 'ALL');
-                return (
-                  <button
-                    key={sub.id}
-                    onClick={() => setSelectedSubCategory(sub.id)}
-                    className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${
-                      isActive
-                        ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30 scale-105 ring-2 ring-rose-500 ring-offset-1'
-                        : 'bg-white text-slate-700 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 shadow-xs'
-                    }`}
-                  >
-                    <span>{sub.icon}</span>
-                    <span>{sub.label}</span>
-                  </button>
-                );
-              })}
+              <p className="text-xs text-slate-500 font-medium">
+                {activeOccasionHierarchy?.bannerSubtitle || 'Explore handpicked celebration venues, feast catering, styling & rituals'}
+              </p>
             </div>
           </div>
+
+          {/* Sub-Category Boxes Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 pt-2">
+            {currentSubCategories.map((sub) => {
+              const isActive = selectedSubCategory === sub.id || (selectedSubCategory === 'ALL' && sub.categoryKey === 'ALL');
+              return (
+                <button
+                  key={sub.id}
+                  onClick={() => {
+                    if (selectedSubCategory === sub.id) {
+                      setSelectedSubCategory('ALL');
+                    } else {
+                      setSelectedSubCategory(sub.id);
+                    }
+                  }}
+                  className={`p-3.5 rounded-2xl text-left transition-all flex flex-col justify-between border cursor-pointer ${isActive
+                    ? 'bg-rose-50/80 border-rose-500 shadow-md shadow-rose-500/10 ring-2 ring-rose-500/20'
+                    : 'bg-white hover:bg-slate-50 border-slate-200/90 hover:border-slate-300 shadow-xs'
+                    }`}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg ${isActive ? 'bg-rose-100 text-rose-700' : 'bg-slate-100/80 text-slate-700'}`}>
+                      {sub.icon}
+                    </span>
+                    {isActive ? (
+                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white">
+                        Active
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                        Explore
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <h4 className={`text-xs font-extrabold line-clamp-1 ${isActive ? 'text-rose-700' : 'text-slate-900'}`}>
+                      {sub.label}
+                    </h4>
+                    <p className="text-[10px] text-slate-500 font-medium line-clamp-1 mt-0.5">
+                      {sub.tagline || 'Verified Services'}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      )}
+      </div>
+
+      {/* Quick Filter Pills Strip */}
+      <div className="bg-slate-50 border-b border-slate-200/80 py-2.5 px-4 overflow-x-auto">
+        <div className="max-w-7xl mx-auto flex items-center gap-2">
+          <button
+            onClick={() => setFoodFilter(prev => prev === 'veg_only' ? 'all' : 'veg_only')}
+            className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${foodFilter === 'veg_only'
+              ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
+              }`}
+          >
+            🥦 Pure Veg Only
+          </button>
+          <button
+            onClick={() => setPriceRange(prev => prev === 50000 ? 500000 : 50000)}
+            className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${priceRange <= 50000
+              ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
+              }`}
+          >
+            💰 Under ₹50K
+          </button>
+          <button
+            onClick={() => setRatingFilter(prev => prev >= 4.5 ? 0 : 4.5)}
+            className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${ratingFilter >= 4.5
+              ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
+              }`}
+          >
+            ⭐ 4.5+ Rating
+          </button>
+          <button
+            onClick={() => setAcOnly(prev => !prev)}
+            className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${acOnly
+              ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
+              }`}
+          >
+            ❄️ Central AC
+          </button>
+          <button
+            onClick={() => setValetOnly(prev => !prev)}
+            className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${valetOnly
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
+              }`}
+          >
+            🅿️ Valet Parking
+          </button>
+        </div>
+      </div>
 
       <div className="max-w-7xl mx-auto px-4 mt-8 flex flex-col lg:flex-row gap-8">
 
-        {/* Left Sidebar - Advanced Filters */}
+        {/* Left Sidebar - Multi-Tab Advanced Filters (Desktop) */}
         <AnimatePresence>
           {isFilterOpen && (
             <motion.div
-              initial={{ opacity: 0, x: -50, width: 0 }}
-              animate={{ opacity: 1, x: 0, width: 320 }}
-              exit={{ opacity: 0, x: -50, width: 0 }}
-              className="hidden lg:block shrink-0 h-[calc(100vh-200px)] sticky top-[180px] overflow-y-auto custom-scrollbar pr-4"
+              initial={{ opacity: 0, x: -30, width: 0 }}
+              animate={{ opacity: 1, x: 0, width: 360 }}
+              exit={{ opacity: 0, x: -30, width: 0 }}
+              className="hidden lg:block shrink-0 h-[calc(100vh-220px)] sticky top-[200px]"
             >
-              <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-xl shadow-rose-900/5">
-                <div className="flex justify-between items-center mb-6">
-                  <h3 className="text-xl font-bold text-slate-900">Filters</h3>
-                  <button onClick={() => { setCategory('All'); setPriceRange(500000); setRatingFilter(0); setCapacityFilter('all'); setFoodFilter('all'); }} className="text-sm font-bold text-rose-600 hover:text-rose-700">Clear All</button>
-                </div>
-
-                {/* Categories */}
-                <div className="mb-8">
-                  <h4 className="font-bold text-slate-900 mb-4 flex items-center gap-2"><Filter className="w-4 h-4 text-rose-500" /> Category</h4>
-                  <div className="flex flex-col gap-2">
-                    {CATEGORIES.map(cat => (
-                      <label key={cat} className="flex items-center gap-3 cursor-pointer group">
-                        <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${category === cat ? 'bg-rose-600 border-rose-600' : 'border-slate-300 group-hover:border-rose-400'}`}>
-                          {category === cat && <Check className="w-3 h-3 text-white" />}
-                        </div>
-                        <input type="radio" name="category" className="hidden" checked={category === cat} onChange={() => setCategory(cat)} />
-                        <span className={`text-sm font-medium ${category === cat ? 'text-slate-900' : 'text-slate-600 group-hover:text-slate-900'}`}>{cat}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Price Range */}
-                <div className="mb-8">
-                  <h4 className="font-bold text-slate-900 mb-4">Max Price (₹)</h4>
-                  <input
-                    type="range"
-                    min="500"
-                    max="500000"
-                    step="500"
-                    value={priceRange}
-                    onChange={e => setPriceRange(Number(e.target.value))}
-                    className="w-full accent-rose-600"
-                  />
-                  <div className="flex justify-between text-xs font-bold text-slate-500 mt-2">
-                    <span>₹500</span>
-                    <span className="text-rose-600 text-sm">Up to ₹{priceRange.toLocaleString()}</span>
-                  </div>
-                </div>
-
-                {/* Rating Filter */}
-                <div>
-                  <h4 className="font-bold text-slate-900 mb-4">Minimum Rating</h4>
-                  <div className="flex flex-col gap-3">
-                    {[4.5, 4.0, 3.5].map(rating => (
-                      <label key={rating} className="flex items-center gap-3 cursor-pointer group">
-                        <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${ratingFilter === rating ? 'bg-amber-500 border-amber-500' : 'border-slate-300 group-hover:border-amber-400'}`}>
-                          {ratingFilter === rating && <Check className="w-3 h-3 text-white" />}
-                        </div>
-                        <input type="radio" name="rating" className="hidden" checked={ratingFilter === rating} onChange={() => setRatingFilter(rating)} />
-                        <div className="flex items-center gap-1">
-                          {Array.from({ length: Math.floor(rating) }).map((_, i) => (
-                            <Star key={i} className="w-4 h-4 fill-amber-500 text-amber-500" />
-                          ))}
-                          <span className="text-sm font-medium text-slate-700 ml-2">& Up</span>
-                        </div>
-                      </label>
-                    ))}
-                    <label className="flex items-center gap-3 cursor-pointer group mt-2">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${ratingFilter === 0 ? 'bg-slate-800 border-slate-800' : 'border-slate-300 group-hover:border-slate-400'}`}>
-                        {ratingFilter === 0 && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="radio" name="rating" className="hidden" checked={ratingFilter === 0} onChange={() => setRatingFilter(0)} />
-                      <span className="text-sm font-medium text-slate-600">Any Rating</span>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Guest Capacity */}
-                <div className="mt-8">
-                  <h4 className="font-bold text-slate-900 mb-4">Guest Capacity</h4>
-                  <div className="flex flex-col gap-2">
-                    {[
-                      { id: 'all', label: 'Any Size' },
-                      { id: 'small', label: '< 100 Guests' },
-                      { id: 'medium', label: '100 - 300 Guests' },
-                      { id: 'large', label: '300 - 800 Guests' },
-                      { id: 'mega', label: '800+ Mega Capacity' }
-                    ].map(cap => (
-                      <label key={cap.id} className="flex items-center gap-3 cursor-pointer group">
-                        <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${capacityFilter === cap.id ? 'bg-rose-600 border-rose-600' : 'border-slate-300 group-hover:border-rose-400'}`}>
-                          {capacityFilter === cap.id && <Check className="w-3 h-3 text-white" />}
-                        </div>
-                        <input type="radio" name="capacity" className="hidden" checked={capacityFilter === cap.id} onChange={() => setCapacityFilter(cap.id)} />
-                        <span className={`text-sm font-medium ${capacityFilter === cap.id ? 'text-slate-900' : 'text-slate-600 group-hover:text-slate-900'}`}>{cap.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Dietary / Food Preference */}
-                <div className="mt-8">
-                  <h4 className="font-bold text-slate-900 mb-4">Dietary & Food</h4>
-                  <div className="flex flex-col gap-2">
-                    {[
-                      { id: 'all', label: 'All Menus & Catering' },
-                      { id: 'veg_only', label: '🥦 Pure Veg Kitchen' },
-                      { id: 'non_veg', label: '🍗 Non-Veg Available' }
-                    ].map(food => (
-                      <label key={food.id} className="flex items-center gap-3 cursor-pointer group">
-                        <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${foodFilter === food.id ? 'bg-rose-600 border-rose-600' : 'border-slate-300 group-hover:border-rose-400'}`}>
-                          {foodFilter === food.id && <Check className="w-3 h-3 text-white" />}
-                        </div>
-                        <input type="radio" name="food" className="hidden" checked={foodFilter === food.id} onChange={() => setFoodFilter(food.id)} />
-                        <span className={`text-sm font-medium ${foodFilter === food.id ? 'text-slate-900' : 'text-slate-600 group-hover:text-slate-900'}`}>{food.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Category-Specific Dynamic Sub-Filters */}
-                <div className="mt-8 border-t border-slate-200 pt-6">
-                  <h4 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
-                    <Filter className="w-4 h-4 text-rose-500" /> Special Amenities & Deliverables
-                  </h4>
-                  <div className="flex flex-col gap-2.5">
-                    {/* Venue & Banquet Hall Filters */}
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${valetOnly ? 'bg-rose-600 border-rose-600' : 'border-slate-300 group-hover:border-rose-400'}`}>
-                        {valetOnly && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={valetOnly} onChange={() => setValetOnly(!valetOnly)} />
-                      <span className={`text-sm font-medium ${valetOnly ? 'text-slate-900 font-bold' : 'text-slate-600 group-hover:text-slate-900'}`}>🅿️ Valet Parking Available</span>
-                    </label>
-
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${acOnly ? 'bg-rose-600 border-rose-600' : 'border-slate-300 group-hover:border-rose-400'}`}>
-                        {acOnly && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={acOnly} onChange={() => setAcOnly(!acOnly)} />
-                      <span className={`text-sm font-medium ${acOnly ? 'text-slate-900 font-bold' : 'text-slate-600 group-hover:text-slate-900'}`}>❄️ Central AC Hall</span>
-                    </label>
-
-                    {/* Photography Filters */}
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${droneOnly ? 'bg-sky-600 border-sky-600' : 'border-slate-300 group-hover:border-sky-400'}`}>
-                        {droneOnly && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={droneOnly} onChange={() => setDroneOnly(!droneOnly)} />
-                      <span className={`text-sm font-medium ${droneOnly ? 'text-slate-900 font-bold' : 'text-slate-600 group-hover:text-slate-900'}`}>🚁 Drone 4K Cinematography</span>
-                    </label>
-
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${albumOnly ? 'bg-sky-600 border-sky-600' : 'border-slate-300 group-hover:border-sky-400'}`}>
-                        {albumOnly && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={albumOnly} onChange={() => setAlbumOnly(!albumOnly)} />
-                      <span className={`text-sm font-medium ${albumOnly ? 'text-slate-900 font-bold' : 'text-slate-600 group-hover:text-slate-900'}`}>📖 Photo Album Included</span>
-                    </label>
-
-                    {/* DJ & Sound Filters */}
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${coldPyroOnly ? 'bg-pink-600 border-pink-600' : 'border-slate-300 group-hover:border-pink-400'}`}>
-                        {coldPyroOnly && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={coldPyroOnly} onChange={() => setColdPyroOnly(!coldPyroOnly)} />
-                      <span className={`text-sm font-medium ${coldPyroOnly ? 'text-slate-900 font-bold' : 'text-slate-600 group-hover:text-slate-900'}`}>🎆 Cold Pyro Sparklers Entry</span>
-                    </label>
-
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${dryIceOnly ? 'bg-pink-600 border-pink-600' : 'border-slate-300 group-hover:border-pink-400'}`}>
-                        {dryIceOnly && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={dryIceOnly} onChange={() => setDryIceOnly(!dryIceOnly)} />
-                      <span className={`text-sm font-medium ${dryIceOnly ? 'text-slate-900 font-bold' : 'text-slate-600 group-hover:text-slate-900'}`}>☁️ Dry Ice Cloud Smoke</span>
-                    </label>
-
-                    {/* Decoration Filters */}
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${freshFlowersOnly ? 'bg-purple-600 border-purple-600' : 'border-slate-300 group-hover:border-purple-400'}`}>
-                        {freshFlowersOnly && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={freshFlowersOnly} onChange={() => setFreshFlowersOnly(!freshFlowersOnly)} />
-                      <span className={`text-sm font-medium ${freshFlowersOnly ? 'text-slate-900 font-bold' : 'text-slate-600 group-hover:text-slate-900'}`}>🌸 Fresh Exotic Flowers</span>
-                    </label>
-
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${neonSignOnly ? 'bg-purple-600 border-purple-600' : 'border-slate-300 group-hover:border-purple-400'}`}>
-                        {neonSignOnly && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={neonSignOnly} onChange={() => setNeonSignOnly(!neonSignOnly)} />
-                      <span className={`text-sm font-medium ${neonSignOnly ? 'text-slate-900 font-bold' : 'text-slate-600 group-hover:text-slate-900'}`}>✨ Custom Neon Name Board</span>
-                    </label>
-
-                    {/* Makeup Filters */}
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${airbrushOnly ? 'bg-rose-600 border-rose-600' : 'border-slate-300 group-hover:border-rose-400'}`}>
-                        {airbrushOnly && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={airbrushOnly} onChange={() => setAirbrushOnly(!airbrushOnly)} />
-                      <span className={`text-sm font-medium ${airbrushOnly ? 'text-slate-900 font-bold' : 'text-slate-600 group-hover:text-slate-900'}`}>💄 Airbrush Makeup Technique</span>
-                    </label>
-
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${doorstepOnly ? 'bg-rose-600 border-rose-600' : 'border-slate-300 group-hover:border-rose-400'}`}>
-                        {doorstepOnly && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={doorstepOnly} onChange={() => setDoorstepOnly(!doorstepOnly)} />
-                      <span className={`text-sm font-medium ${doorstepOnly ? 'text-slate-900 font-bold' : 'text-slate-600 group-hover:text-slate-900'}`}>🚗 Doorstep / Venue Visit</span>
-                    </label>
-
-                    {/* Pandit Filters */}
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${hawanKitOnly ? 'bg-orange-600 border-orange-600' : 'border-slate-300 group-hover:border-orange-400'}`}>
-                        {hawanKitOnly && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={hawanKitOnly} onChange={() => setHawanKitOnly(!hawanKitOnly)} />
-                      <span className={`text-sm font-medium ${hawanKitOnly ? 'text-slate-900 font-bold' : 'text-slate-600 group-hover:text-slate-900'}`}>🪔 Hawan Samagri Kit Included</span>
-                    </label>
-                  </div>
-                </div>
-
-              </div>
+              <WebLeftMultiTabFilters
+                category={category}
+                setCategory={setCategory}
+                selectedSubCategory={selectedSubCategory}
+                setSelectedSubCategory={setSelectedSubCategory}
+                priceRange={priceRange}
+                setPriceRange={setPriceRange}
+                minPrice={minPrice}
+                setMinPrice={setMinPrice}
+                location={location}
+                setLocation={setLocation}
+                ratingFilter={ratingFilter}
+                setRatingFilter={setRatingFilter}
+                capacityFilter={capacityFilter}
+                setCapacityFilter={setCapacityFilter}
+                foodFilter={foodFilter}
+                setFoodFilter={setFoodFilter}
+                valetOnly={valetOnly}
+                setValetOnly={setValetOnly}
+                acOnly={acOnly}
+                setAcOnly={setAcOnly}
+                droneOnly={droneOnly}
+                setDroneOnly={setDroneOnly}
+                albumOnly={albumOnly}
+                setAlbumOnly={setAlbumOnly}
+                coldPyroOnly={coldPyroOnly}
+                setColdPyroOnly={setColdPyroOnly}
+                dryIceOnly={dryIceOnly}
+                setDryIceOnly={setDryIceOnly}
+                freshFlowersOnly={freshFlowersOnly}
+                setFreshFlowersOnly={setFreshFlowersOnly}
+                neonSignOnly={neonSignOnly}
+                setNeonSignOnly={setNeonSignOnly}
+                doorstepOnly={doorstepOnly}
+                setDoorstepOnly={setDoorstepOnly}
+                airbrushOnly={airbrushOnly}
+                setAirbrushOnly={setAirbrushOnly}
+                hawanKitOnly={hawanKitOnly}
+                setHawanKitOnly={setHawanKitOnly}
+                verifiedOnly={verifiedOnly}
+                setVerifiedOnly={setVerifiedOnly}
+                selectedTags={selectedTags}
+                setSelectedTags={setSelectedTags}
+                sortBy={sortBy}
+                setSortBy={setSortBy}
+                onResetAll={resetAllFilters}
+                totalResults={filteredListings.length + filteredEvents.length}
+              />
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Mobile Multi-Tab Advanced Filters Drawer */}
+        {isMobileFilterOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden flex">
+            <div
+              className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+              onClick={() => setIsMobileFilterOpen(false)}
+            />
+            <div className="relative z-10 w-[94vw] max-w-[400px] h-full bg-white shadow-2xl p-2 flex flex-col">
+              <div className="flex-1 min-h-0">
+                <WebLeftMultiTabFilters
+                  category={category}
+                  setCategory={setCategory}
+                  selectedSubCategory={selectedSubCategory}
+                  setSelectedSubCategory={setSelectedSubCategory}
+                  priceRange={priceRange}
+                  setPriceRange={setPriceRange}
+                  minPrice={minPrice}
+                  setMinPrice={setMinPrice}
+                  location={location}
+                  setLocation={setLocation}
+                  ratingFilter={ratingFilter}
+                  setRatingFilter={setRatingFilter}
+                  capacityFilter={capacityFilter}
+                  setCapacityFilter={setCapacityFilter}
+                  foodFilter={foodFilter}
+                  setFoodFilter={setFoodFilter}
+                  valetOnly={valetOnly}
+                  setValetOnly={setValetOnly}
+                  acOnly={acOnly}
+                  setAcOnly={setAcOnly}
+                  droneOnly={droneOnly}
+                  setDroneOnly={setDroneOnly}
+                  albumOnly={albumOnly}
+                  setAlbumOnly={setAlbumOnly}
+                  coldPyroOnly={coldPyroOnly}
+                  setColdPyroOnly={setColdPyroOnly}
+                  dryIceOnly={dryIceOnly}
+                  setDryIceOnly={setDryIceOnly}
+                  freshFlowersOnly={freshFlowersOnly}
+                  setFreshFlowersOnly={setFreshFlowersOnly}
+                  neonSignOnly={neonSignOnly}
+                  setNeonSignOnly={setNeonSignOnly}
+                  doorstepOnly={doorstepOnly}
+                  setDoorstepOnly={setDoorstepOnly}
+                  airbrushOnly={airbrushOnly}
+                  setAirbrushOnly={setAirbrushOnly}
+                  hawanKitOnly={hawanKitOnly}
+                  setHawanKitOnly={setHawanKitOnly}
+                  verifiedOnly={verifiedOnly}
+                  setVerifiedOnly={setVerifiedOnly}
+                  selectedTags={selectedTags}
+                  setSelectedTags={setSelectedTags}
+                  sortBy={sortBy}
+                  setSortBy={setSortBy}
+                  onResetAll={resetAllFilters}
+                  onCloseMobile={() => setIsMobileFilterOpen(false)}
+                  totalResults={filteredListings.length + filteredEvents.length}
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Right Side - Results Grid */}
         <div className="flex-1">
@@ -699,6 +818,22 @@ function ExplorePageInner({
               </select>
             </div>
           </div>
+
+          {!loading && fetchError && (
+            <div className="mb-6 bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-rose-900">Could not load full catalog</p>
+                <p className="text-xs text-rose-700 mt-0.5">{fetchError}</p>
+              </div>
+              <button
+                type="button"
+                onClick={loadExploreCatalog}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shrink-0"
+              >
+                Retry Loading
+              </button>
+            </div>
+          )}
 
           {loading ? (
             <div className={`grid grid-cols-1 md:grid-cols-2 ${isFilterOpen ? 'xl:grid-cols-3' : 'xl:grid-cols-4'} gap-6`}>
@@ -774,10 +909,17 @@ function ExplorePageInner({
                       href={`/listings/${listing.slug || listing.id}`}
                       className="bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-[0_20px_40px_rgba(225,29,72,0.12)] transition-all duration-300 border border-gray-100 hover:border-rose-200 group flex flex-col cursor-pointer"
                     >
-                      <div className="h-56 overflow-hidden relative">
-                        <img src={resolvePhotoUri(listing.image)} alt={listing.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                      <div className="h-56 overflow-hidden relative bg-slate-100">
+                        {resolvePhotoUri(listing.image) ? (
+                          <img src={resolvePhotoUri(listing.image)} alt={listing.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-rose-50 text-slate-400">
+                            <Sparkles className="w-8 h-8 text-rose-400 mb-1" />
+                            <span className="text-[11px] font-bold">Partner Showcase</span>
+                          </div>
+                        )}
                         <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-md px-4 py-1.5 rounded-full text-xs font-black tracking-wide text-slate-900 shadow-lg">
-                          {listing.category}
+                          {listing.subCategory || listing.category}
                         </div>
                       </div>
                       <div className="p-6 flex flex-col flex-1">
@@ -885,7 +1027,7 @@ function ExplorePageInner({
                     We couldn't find any listings matching your specific filters. Try adjusting the category, location, or price range.
                   </p>
                   <button
-                    onClick={() => { setQuery(''); setLocation(''); setCategory('All'); setPriceRange(500000); setRatingFilter(0); }}
+                    onClick={resetAllFilters}
                     className="bg-slate-900 hover:bg-slate-800 text-white px-8 py-3 rounded-full font-bold transition-all shadow-lg hover:shadow-xl"
                   >
                     Clear all filters

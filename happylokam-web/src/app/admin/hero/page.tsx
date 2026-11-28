@@ -200,7 +200,7 @@ export default function AdminHeroCMSPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-zinc-300 p-6 md:p-10 font-sans relative overflow-hidden">
+    <div className="space-y-8 text-zinc-300 font-sans relative pb-12">
       {/* Background Glows */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-rose-600/10 blur-[130px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-amber-600/10 blur-[130px] pointer-events-none" />
@@ -240,7 +240,7 @@ export default function AdminHeroCMSPage() {
 
           <button
             onClick={handleOpenCreate}
-            className="flex items-center gap-2 bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white px-5 py-3 rounded-xl font-semibold shadow-lg shadow-rose-600/30 transition-all cursor-pointer"
+            className="flex items-center justify-center gap-2 bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white px-5 py-3 rounded-xl font-semibold shadow-lg shadow-rose-600/30 transition-all cursor-pointer w-full sm:w-auto"
           >
             <Plus className="w-5 h-5" />
             Add New Slide
@@ -279,9 +279,6 @@ export default function AdminHeroCMSPage() {
                     src={slide.image}
                     alt={slide.title1}
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 opacity-60"
-                    onError={(e: any) => {
-                      e.target.src = 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=800';
-                    }}
                   />
                   <div className={`absolute inset-0 bg-gradient-to-t ${slide.gradient} opacity-40 mix-blend-multiply`} />
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
@@ -388,7 +385,7 @@ export default function AdminHeroCMSPage() {
                       type="text"
                       value={formData.image}
                       onChange={e => setFormData({ ...formData, image: e.target.value })}
-                      placeholder="/slide1.jpg or https://images.unsplash..."
+                      placeholder="/slide1.jpg or https://api.happylokam.com/uploads/..."
                       required
                       className="w-full bg-black/50 border border-white/10 rounded-xl px-3.5 py-2.5 text-white text-sm focus:border-rose-500 focus:outline-none"
                     />
@@ -600,9 +597,6 @@ export default function AdminHeroCMSPage() {
                       src={formData.image}
                       alt="Preview"
                       className="w-full h-full object-cover opacity-60"
-                      onError={(e: any) => {
-                        e.target.src = 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=800';
-                      }}
                     />
                     <div className={`absolute inset-0 bg-gradient-to-t ${formData.gradient} opacity-40 mix-blend-multiply`} />
                     <div className="absolute inset-0 flex flex-col justify-between p-3">

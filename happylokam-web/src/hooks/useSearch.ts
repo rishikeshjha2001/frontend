@@ -15,7 +15,7 @@ export function useSearch(query: string, filters?: any) {
       setError(null);
       try {
         const queryParams = new URLSearchParams({ q: query, ...filters }).toString();
-        const response = await apiClient.get<any>(`/api/v1/search/listings?${queryParams}`);
+        const response = await apiClient.get<any>(`/api/v1/search/search?${queryParams}`);
         setResults(response.data?.results || response.data || []);
         setFacets(response.data?.facets || null);
       } catch (err: any) {

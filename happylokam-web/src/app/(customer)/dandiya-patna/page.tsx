@@ -34,11 +34,7 @@ export default function DandiyaPatnaPage() {
       {/* Hero Section */}
       <section className="relative pt-32 pb-20 px-4 overflow-hidden">
         <div className="absolute inset-0 bg-slate-900">
-          <img 
-            src="https://images.unsplash.com/photo-1605808360022-d8f1618684cb?q=80&w=2000" 
-            alt="Navratri Dandiya Nights Patna" 
-            className="w-full h-full object-cover opacity-40 mix-blend-overlay"
-          />
+          <div className="w-full h-full bg-gradient-to-br from-rose-900 via-amber-900 to-slate-950 opacity-70" />
         </div>
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
         
@@ -73,8 +69,12 @@ export default function DandiyaPatnaPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {events.map((evt, idx) => (
                 <div key={evt.id || idx} className="bg-white rounded-[2rem] overflow-hidden shadow-lg border border-slate-100 group">
-                  <div className="relative h-64 overflow-hidden">
-                    <img src={evt.imageUrl || "https://images.unsplash.com/photo-1605808360022-d8f1618684cb?q=80&w=800"} alt={evt.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  <div className="relative h-64 overflow-hidden bg-slate-900">
+                    {evt.imageUrl ? (
+                      <img src={evt.imageUrl} alt={evt.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-rose-950 via-purple-950 to-slate-950" />
+                    )}
                     <div className="absolute top-4 left-4 bg-white/90 backdrop-blur text-slate-900 px-3 py-1 rounded-full font-bold text-xs uppercase tracking-wider">
                       {new Date(evt.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </div>

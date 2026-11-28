@@ -1,8 +1,45 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { Mail, MapPin, ShieldCheck, HeartHandshake, Sparkles, Send } from 'lucide-react';
+import { toast } from 'sonner';
 
 export function Footer() {
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = newsletterEmail.trim();
+    if (!email || !email.includes('@')) {
+      toast.error('Please enter a valid email address.');
+      return;
+    }
+    try {
+      setSubscribing(true);
+      const res = await fetch('/api/v1/support/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userName: 'Newsletter Subscriber',
+          userEmail: email,
+          userPhone: '0000000000',
+          subject: 'Newsletter Subscription',
+          message: `Subscribed ${email} from footer celebration club`,
+          priority: 'LOW',
+        }),
+      });
+      if (!res.ok) throw new Error('Subscription failed');
+      toast.success('Subscribed! You will receive exclusive celebration deals.');
+      setNewsletterEmail('');
+    } catch {
+      toast.error('Could not subscribe right now. Please try again later.');
+    } finally {
+      setSubscribing(false);
+    }
+  };
+
   return (
     <footer className="relative bg-[#0B0F19] pt-32 pb-12 overflow-hidden border-t-8 border-rose-600 font-sans">
       {/* Background aesthetic blobs */}
@@ -18,16 +55,22 @@ export function Footer() {
           <div className="flex-1 text-center lg:text-left">
             <h3 className="text-3xl font-black font-playfair text-white mb-4">Join the Celebration</h3>
             <p className="text-slate-400 font-medium mb-6 max-w-md mx-auto lg:mx-0">Get exclusive venue deals, premium vendor discounts, and celebration ideas delivered directly to your inbox.</p>
-            <div className="flex relative max-w-md mx-auto lg:mx-0">
-              <input 
-                type="email" 
-                placeholder="Enter your email address" 
-                className="w-full bg-white/10 border border-white/20 rounded-full py-4 pl-6 pr-32 text-white placeholder-slate-400 focus:outline-none focus:border-rose-500 transition-colors"
+            <form onSubmit={handleSubscribe} className="flex relative max-w-md mx-auto lg:mx-0">
+              <input
+                type="email"
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                placeholder="Enter your email address"
+                className="w-full bg-white/10 border border-white/20 rounded-full py-4 pl-6 pr-36 text-white placeholder-slate-400 focus:outline-none focus:border-rose-500 transition-colors"
               />
-              <button className="absolute right-2 top-2 bottom-2 bg-rose-600 hover:bg-rose-700 text-white rounded-full px-6 font-bold flex items-center gap-2 transition-all hover:scale-105">
-                Subscribe <Send className="w-4 h-4" />
+              <button
+                type="submit"
+                disabled={subscribing}
+                className="absolute right-2 top-2 bottom-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white rounded-full px-6 font-bold flex items-center gap-2 transition-all hover:scale-105"
+              >
+                {subscribing ? 'Saving...' : 'Subscribe'} <Send className="w-4 h-4" />
               </button>
-            </div>
+            </form>
           </div>
           <div className="flex flex-col sm:flex-row gap-6 w-full lg:w-auto">
             <div className="flex items-center gap-4 bg-white/5 p-4 rounded-2xl border border-white/10">
@@ -97,7 +140,7 @@ export function Footer() {
             <h4 className="text-white font-black tracking-widest uppercase text-xs mb-8">Partners</h4>
             <ul className="space-y-4 text-sm font-bold text-slate-400">
               <li><Link href="/partner/register" className="hover:text-rose-400 hover:translate-x-1 inline-block transition-all">List Your Venue</Link></li>
-              <li><Link href="/partner/dashboard" className="hover:text-rose-400 hover:translate-x-1 inline-block transition-all">Partner Login</Link></li>
+              <li><Link href="/login?role=partner" className="hover:text-rose-400 hover:translate-x-1 inline-block transition-all">Partner Login</Link></li>
               <li><Link href="/guidelines" className="hover:text-rose-400 hover:translate-x-1 inline-block transition-all">Quality Guidelines</Link></li>
               <li><Link href="/partner/pricing" className="hover:text-rose-400 hover:translate-x-1 inline-block transition-all">Pricing & Plans</Link></li>
               <li><Link href="/partner/support" className="hover:text-rose-400 hover:translate-x-1 inline-block transition-all">Partner Support</Link></li>

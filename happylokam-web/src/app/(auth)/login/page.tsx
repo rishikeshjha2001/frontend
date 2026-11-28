@@ -82,7 +82,8 @@ export default function PremiumLoginPage() {
       }
       
       const role = data.user?.role || data.data?.user?.role;
-      if (role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'MANAGER') window.location.href = '/admin';
+      if (role === 'SUPER_ADMIN' || role === 'ADMIN') window.location.href = '/admin';
+      else if (role === 'MANAGER') window.location.href = '/manager';
       else if (role === 'PARTNER') window.location.href = '/partner';
       else {
         const params = new URLSearchParams(window.location.search);
@@ -132,8 +133,10 @@ export default function PremiumLoginPage() {
       }
 
       const role = data.user?.role || data.data?.user?.role;
-      if (role === 'SUPER_ADMIN') {
+      if (role === 'SUPER_ADMIN' || role === 'ADMIN') {
         window.location.href = '/admin';
+      } else if (role === 'MANAGER') {
+        window.location.href = '/manager';
       } else if (role === 'PARTNER') {
         window.location.href = '/partner';
       } else {
@@ -153,6 +156,79 @@ export default function PremiumLoginPage() {
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [confirmationResult, setConfirmationResult] = useState<any>(null);
+
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [resetTarget, setResetTarget] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resetOtpSent, setResetOtpSent] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetOtpTimer, setResetOtpTimer] = useState(0);
+
+  useEffect(() => {
+    let interval: any;
+    if (resetOtpTimer > 0) {
+      interval = setInterval(() => {
+        setResetOtpTimer((prev) => (prev > 0 ? prev - 1 : 0));
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [resetOtpTimer]);
+
+  const handleRequestPasswordOtp = async () => {
+    const clean = resetTarget.trim();
+    if (!clean) {
+      toast.error('Please enter your registered email or 10-digit phone number.');
+      return;
+    }
+    try {
+      setResetLoading(true);
+      const res = await fetch('/api/v1/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phoneOrEmail: clean, purpose: 'RESET_PASSWORD' }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Could not request OTP');
+      setResetOtpSent(true);
+      setResetOtpTimer(60);
+      toast.success(json.otp ? `OTP generated: ${json.otp}` : (json.message || 'Verification OTP requested.'));
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to request password reset OTP');
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const handleResetPasswordSubmit = async () => {
+    if (!resetOtp.trim() || resetNewPassword.trim().length < 6) {
+      toast.error('Enter your verification OTP and a new password (min 6 chars).');
+      return;
+    }
+    try {
+      setResetLoading(true);
+      const res = await fetch('/api/v1/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phoneOrEmail: resetTarget.trim(),
+          otp: resetOtp.trim(),
+          newPassword: resetNewPassword.trim(),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Password reset failed');
+      toast.success(json.message || 'Password updated! Please sign in with your new password.');
+      setShowForgotModal(false);
+      setResetOtpSent(false);
+      setResetOtp('');
+      setResetNewPassword('');
+    } catch (err: any) {
+      toast.error(err.message || 'Password reset failed');
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   const setupRecaptcha = () => {
     if (!(window as any).recaptchaVerifier) {
@@ -225,8 +301,10 @@ export default function PremiumLoginPage() {
       }
 
       const role = data.user?.role || data.data?.user?.role;
-      if (role === 'SUPER_ADMIN') {
+      if (role === 'SUPER_ADMIN' || role === 'ADMIN') {
         window.location.href = '/admin';
+      } else if (role === 'MANAGER') {
+        window.location.href = '/manager';
       } else if (role === 'PARTNER') {
         window.location.href = '/partner';
       } else {
@@ -418,7 +496,17 @@ export default function PremiumLoginPage() {
                 <div>
                   <div className="flex justify-between items-center mb-2">
                     <label className="block text-sm font-medium text-zinc-300">Password</label>
-                    <Link href="#" className="text-sm font-medium text-rose-500 hover:text-rose-400">Forgot password?</Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetTarget(formData.email || '');
+                        setResetOtpSent(false);
+                        setShowForgotModal(true);
+                      }}
+                      className="text-sm font-medium text-rose-500 hover:text-rose-400"
+                    >
+                      Forgot password?
+                    </button>
                   </div>
                   <div className="relative">
                     <input
@@ -494,6 +582,88 @@ export default function PremiumLoginPage() {
         </div>
       </div>
       
+      {/* Forgot Password Modal */}
+      <AnimatePresence>
+        {showForgotModal && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }}
+              className="bg-zinc-900 border border-zinc-800 p-8 rounded-2xl w-full max-w-md shadow-2xl relative"
+            >
+              <button
+                onClick={() => { setShowForgotModal(false); setResetOtpSent(false); }}
+                className="absolute top-4 right-4 text-zinc-400 hover:text-white"
+              >
+                ✕
+              </button>
+              <h3 className="text-2xl font-bold text-white mb-2">Reset Password</h3>
+              <p className="text-zinc-400 mb-6 text-sm">
+                Enter your registered email or 10-digit mobile number to verify ownership via OTP.
+              </p>
+
+              {!resetOtpSent ? (
+                <div className="space-y-4">
+                  <input
+                    type="text"
+                    value={resetTarget}
+                    onChange={(e) => setResetTarget(e.target.value)}
+                    placeholder="Email or 10-digit phone number"
+                    className="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleRequestPasswordOtp}
+                    disabled={resetLoading || resetOtpTimer > 0}
+                    className="w-full py-3.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white rounded-xl font-semibold transition-all flex items-center justify-center"
+                  >
+                    {resetLoading ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : resetOtpTimer > 0 ? (
+                      `Resend OTP in ${resetOtpTimer}s`
+                    ) : (
+                      'Send Verification OTP'
+                    )}
+                  </button>
+                  <p className="text-[11px] text-zinc-500 text-center">
+                    Need manual recovery? Contact{' '}
+                    <Link href="/contact" className="text-rose-400 underline">Customer Concierge</Link>.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={resetOtp}
+                    onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ''))}
+                    placeholder="6-digit OTP code"
+                    className="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+                  />
+                  <input
+                    type="password"
+                    value={resetNewPassword}
+                    onChange={(e) => setResetNewPassword(e.target.value)}
+                    placeholder="New password (min 6 characters)"
+                    className="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleResetPasswordSubmit}
+                    disabled={resetLoading}
+                    className="w-full py-3.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-semibold transition-all flex items-center justify-center"
+                  >
+                    {resetLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Update Password'}
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Phone OTP Modal */}
       <AnimatePresence>
         {showOtpModal && (

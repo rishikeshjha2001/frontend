@@ -22,8 +22,7 @@ export default function PartnerRegister() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Check if there's a referral code stored
-    const storedCode = localStorage.getItem('happylokam_referral_code');
+    const storedCode = localStorage.getItem('happylokam_referral_code') || localStorage.getItem('referralCode');
     if (storedCode) {
       setFormData(prev => ({ ...prev, referredByCode: storedCode }));
     }
@@ -46,12 +45,13 @@ export default function PartnerRegister() {
         body: JSON.stringify(formData),
       });
 
-      if (!response.ok) throw new Error("Registration failed");
+      const json = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(json?.error || "Registration failed");
       
       toast.success("Registration successful!");
-      router.push("/partner/login");
-    } catch (error) {
-      toast.error("Failed to register. Please try again.");
+      router.push("/login?role=partner");
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to register. Please try again.");
     } finally {
       setLoading(false);
     }

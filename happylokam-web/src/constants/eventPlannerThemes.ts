@@ -27,7 +27,7 @@ export const EVENT_PLANNER_THEMES: PlannerTheme[] = [
     recommendedGuests: { min: 200, max: 1500, optimal: 450 },
     perPlateEstimate: { veg: 1100, nonVeg: 1350 },
     decorMultiplier: 1.35,
-    bannerImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=1200&auto=format&fit=crop&q=80',
+    bannerImage: '',
     colorPalette: ['#991b1b', '#d97706', '#fef08a', '#1e293b'],
     vibeTags: ['Royal Heritage', 'Vedic Chants', 'Opulent Mandap', 'Rajwadi Feast'],
     foodOptions: [
@@ -64,7 +64,7 @@ export const EVENT_PLANNER_THEMES: PlannerTheme[] = [
     recommendedGuests: { min: 100, max: 800, optimal: 300 },
     perPlateEstimate: { veg: 1250, nonVeg: 1500 },
     decorMultiplier: 1.25,
-    bannerImage: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=1200&auto=format&fit=crop&q=80',
+    bannerImage: '',
     colorPalette: ['#f43f5e', '#ec4899', '#fbcfe8', '#38bdf8'],
     vibeTags: ['Modern Chic', 'Fairy Light Canopy', 'Hydrangea Mandap', 'Artisanal Pasta'],
     foodOptions: [
@@ -101,7 +101,7 @@ export const EVENT_PLANNER_THEMES: PlannerTheme[] = [
     recommendedGuests: { min: 150, max: 1000, optimal: 350 },
     perPlateEstimate: { veg: 950, nonVeg: 1200 },
     decorMultiplier: 1.2,
-    bannerImage: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1200&auto=format&fit=crop&q=80',
+    bannerImage: '',
     colorPalette: ['#7c3aed', '#ec4899', '#06b6d4', '#0f172a'],
     vibeTags: ['Concert Lighting', 'P3 LED Wall', 'Celebrity DJ', 'Live Cocktail Bar'],
     foodOptions: [
@@ -138,7 +138,7 @@ export const EVENT_PLANNER_THEMES: PlannerTheme[] = [
     recommendedGuests: { min: 80, max: 500, optimal: 200 },
     perPlateEstimate: { veg: 800, nonVeg: 950 },
     decorMultiplier: 1.0,
-    bannerImage: 'https://images.unsplash.com/photo-1532712938310-34cb3982ef74?w=1200&auto=format&fit=crop&q=80',
+    bannerImage: '',
     colorPalette: ['#eab308', '#f97316', '#22c55e', '#ffffff'],
     vibeTags: ['Carnival Colors', 'Poolside Splash', 'Mehendi Artists', 'Live Chaat Mela'],
     foodOptions: [
@@ -173,7 +173,7 @@ export const EVENT_PLANNER_THEMES: PlannerTheme[] = [
     recommendedGuests: { min: 40, max: 300, optimal: 120 },
     perPlateEstimate: { veg: 750, nonVeg: 900 },
     decorMultiplier: 0.9,
-    bannerImage: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=1200&auto=format&fit=crop&q=80',
+    bannerImage: '',
     colorPalette: ['#8b5cf6', '#ec4899', '#f59e0b', '#0f172a'],
     vibeTags: ['Neon Glow', 'Organic Balloons', 'Dessert Table', 'Party DJ'],
     foodOptions: [
@@ -207,7 +207,7 @@ export const EVENT_PLANNER_THEMES: PlannerTheme[] = [
     recommendedGuests: { min: 50, max: 250, optimal: 120 },
     perPlateEstimate: { veg: 850, nonVeg: 1050 },
     decorMultiplier: 0.95,
-    bannerImage: 'https://images.unsplash.com/photo-1544077960-604201fe74bc?w=1200&auto=format&fit=crop&q=80',
+    bannerImage: '',
     colorPalette: ['#15803d', '#a16207', '#fef3c7', '#78350f'],
     vibeTags: ['Eco-Friendly', 'Clay Terracotta', 'Handwoven Wicker', 'Zero Single-Use Plastic'],
     foodOptions: [

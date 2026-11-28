@@ -57,17 +57,20 @@ export default function PartnerBookings() {
         body: JSON.stringify({ status })
       });
       if (!res.ok) {
-        // Fallback
-        await authFetch(`/api/v1/bookings/${id}/status`, {
+        const fbRes = await authFetch(`/api/v1/bookings/${id}/status`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status })
         });
+        const fbData = await fbRes.json().catch(() => null);
+        if (!fbRes.ok || fbData?.success === false) {
+          throw new Error(fbData?.error || 'Failed to update booking status');
+        }
       }
       toast.success(`Booking marked as ${status.toLowerCase()}`);
       fetchBookings();
-    } catch (err) {
-      toast.error('Failed to update booking');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update booking');
     }
   };
 
@@ -460,18 +463,46 @@ export default function PartnerBookings() {
               )}
             </div>
 
-            {/* Financials & Payout */}
-            <div className="bg-gradient-to-r from-emerald-50 to-green-50 p-4 rounded-2xl border border-emerald-200/80 flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-bold text-emerald-800 uppercase tracking-wide">Net Partner Payout</p>
-                <p className="text-2xl font-black text-emerald-700">
-                  ₹{(viewingDetailBooking.partnerPayout || Math.round((viewingDetailBooking.totalAmount || 0) * 0.95)).toLocaleString('en-IN')}
-                </p>
-                <p className="text-[10px] text-emerald-600">Total Customer Paid: ₹{(viewingDetailBooking.totalAmount || 0).toLocaleString('en-IN')}</p>
+            {/* Financials & Payout Transparency */}
+            <div className="bg-gradient-to-r from-emerald-50 to-green-50 p-4 rounded-2xl border border-emerald-200/80 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[11px] font-bold text-emerald-800 uppercase tracking-wide">
+                    Net Partner Payout (After {viewingDetailBooking.partnerCommissionPercent || 5}% Fee)
+                  </p>
+                  <p className="text-2xl font-black text-emerald-700">
+                    ₹{(viewingDetailBooking.netPartnerPayout || Math.round((viewingDetailBooking.baseAmount || viewingDetailBooking.fullAmount || viewingDetailBooking.totalAmount || 0) * 0.95)).toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <span className="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-600 text-white shadow-sm">
+                    {viewingDetailBooking.paymentStatus || 'PAID'}
+                  </span>
+                  {viewingDetailBooking.bookingOption && viewingDetailBooking.bookingOption !== 'DEFAULT' && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">
+                      {viewingDetailBooking.bookingOption === 'FULL_VENUE' ? '🏛️ FULL VENUE' : viewingDetailBooking.bookingOption === 'PER_PLATE' ? '🍽️ PER PLATE' : viewingDetailBooking.bookingOption}
+                    </span>
+                  )}
+                </div>
               </div>
-              <span className="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-600 text-white shadow-sm">
-                {viewingDetailBooking.paymentStatus || 'PAID'}
-              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-emerald-200/70 text-[11px]">
+                <div>
+                  <span className="text-emerald-700/80 block">Full Event Value</span>
+                  <strong className="text-gray-900">₹{(viewingDetailBooking.fullAmount || viewingDetailBooking.baseAmount || viewingDetailBooking.totalAmount || 0).toLocaleString('en-IN')}</strong>
+                </div>
+                <div>
+                  <span className="text-emerald-700/80 block">
+                    {viewingDetailBooking.paymentMode === 'TOKEN' ? 'Paid Online (20% Token)' : 'Paid Online (100% Full)'}
+                  </span>
+                  <strong className="text-emerald-800">₹{(viewingDetailBooking.totalAmount || 0).toLocaleString('en-IN')}</strong>
+                </div>
+                {Number(viewingDetailBooking.balanceDue || 0) > 0 && (
+                  <div>
+                    <span className="text-amber-700 font-bold block">Collect at Venue Arrival</span>
+                    <strong className="text-amber-800">₹{Number(viewingDetailBooking.balanceDue).toLocaleString('en-IN')}</strong>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Footer Actions */}

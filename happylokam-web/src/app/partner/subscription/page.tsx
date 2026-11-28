@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, ShieldCheck, CreditCard, Sparkles, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { loadRazorpayScript } from '@/lib/razorpay';
+import { authFetch } from '@/lib/auth-fetch';
 
 export default function PartnerSubscription() {
   const [loading, setLoading] = useState(true);
@@ -13,9 +14,9 @@ export default function PartnerSubscription() {
   const fetchProfile = async () => {
     try {
       // First try partner me endpoint
-      let res = await fetch('/api/v1/partners/me', { credentials: 'include' });
+      let res = await authFetch('/api/v1/partners/me');
       if (!res.ok) {
-        res = await fetch('/api/v1/auth/me', { credentials: 'include' });
+        res = await authFetch('/api/v1/auth/me');
       }
       if (!res.ok) throw new Error('Failed to fetch user');
       const data = await res.json();
@@ -41,10 +42,9 @@ export default function PartnerSubscription() {
       }
 
       // Call dedicated partner server charge endpoint
-      const res = await fetch('/api/v1/partners/pay-server-charge', {
+      const res = await authFetch('/api/v1/partners/pay-server-charge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include'
       });
 
       const resData = await res.json();
@@ -61,8 +61,15 @@ export default function PartnerSubscription() {
 
       const orderData = resData.data;
 
+      const rzpKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '';
+      if (!rzpKey) {
+        toast.error('Razorpay key is not configured.');
+        setSubscribing(false);
+        return;
+      }
+
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_SjBHhCXWmZhVK6',
+        key: rzpKey,
         amount: orderData.amountPaise,
         currency: 'INR',
         name: 'happylokam Partner Network',
@@ -73,12 +80,14 @@ export default function PartnerSubscription() {
           email: orderData.partner?.email || partner?.email || '',
           contact: orderData.partner?.phone || partner?.phone || ''
         },
+        modal: {
+          ondismiss: () => setSubscribing(false)
+        },
         handler: async function (response: any) {
           try {
-            const verifyRes = await fetch('/api/v1/partners/verify-server-charge', {
+            const verifyRes = await authFetch('/api/v1/partners/verify-server-charge', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              credentials: 'include',
               body: JSON.stringify({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
@@ -95,6 +104,8 @@ export default function PartnerSubscription() {
             }
           } catch (vErr: any) {
             toast.error(vErr.message || 'Error completing payment verification');
+          } finally {
+            setSubscribing(false);
           }
         },
         theme: {
@@ -103,10 +114,13 @@ export default function PartnerSubscription() {
       };
 
       const rzp = new (window as any).Razorpay(options);
+      rzp.on('payment.failed', (resp: any) => {
+        toast.error(resp?.error?.description || 'Subscription payment failed.');
+        setSubscribing(false);
+      });
       rzp.open();
     } catch (err: any) {
       toast.error(err.message || 'Subscription payment initiation failed');
-    } finally {
       setSubscribing(false);
     }
   };

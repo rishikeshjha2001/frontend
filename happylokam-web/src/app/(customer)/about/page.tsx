@@ -77,8 +77,12 @@ export default function AboutPage() {
             </motion.div>
             
             <motion.div initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="relative">
-              <div className="aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl">
-                <img src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=2070&auto=format&fit=crop" alt="Wedding Celebration" className="w-full h-full object-cover" />
+              <div className="aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl bg-gradient-to-br from-rose-600 via-rose-800 to-slate-900 flex flex-col justify-between p-10 text-white">
+                <div className="text-5xl">✨</div>
+                <div>
+                  <h3 className="text-3xl font-black font-playfair leading-snug">Verified Celebration Network</h3>
+                  <p className="mt-3 text-rose-100 text-sm leading-relaxed">Connecting families with authenticated banquet halls, caterers, photographers, decorators, and ritual experts.</p>
+                </div>
               </div>
               <div className="absolute -bottom-8 -left-8 bg-white p-6 rounded-3xl shadow-xl border border-gray-100 max-w-xs">
                 <p className="text-xl font-playfair font-bold text-slate-900 mb-2">"The best decision we made for our wedding."</p>

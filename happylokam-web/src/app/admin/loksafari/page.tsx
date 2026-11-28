@@ -24,12 +24,7 @@ interface SafariPackage {
   updatedAt?: string;
 }
 
-const PRESET_IMAGES = [
-  { label: 'Rajgir Stupa & Hills', url: 'https://images.unsplash.com/photo-1590073242678-70ee3fc28e8e?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Valmiki Tiger Reserve Forest', url: 'https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Bodh Gaya Mahabodhi Temple', url: 'https://images.unsplash.com/photo-1600100397608-f010e42e0e5a?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Kakolat Cascading Falls', url: 'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=1200&q=80' }
-];
+const PRESET_IMAGES: Array<{ label: string; url: string }> = [];
 
 export default function AdminLokSafariPage() {
   const [packages, setPackages] = useState<SafariPackage[]>([]);
@@ -47,7 +42,7 @@ export default function AdminLokSafariPage() {
     duration: '2 Days / 1 Night',
     price: 3999,
     description: '',
-    imageUrl: 'https://images.unsplash.com/photo-1590073242678-70ee3fc28e8e?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: '',
     status: 'Active',
   });
 

@@ -147,15 +147,19 @@ export default function DandiyaDetailPage() {
   // Total payable amount (strictly no other charges added)
   const finalAmount = Math.max(1, Math.round(discountedSubtotal + transactionFee + feeGst + eventGst));
 
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(null);
+
   const handleApplyPromo = () => {
     const cleaned = promoCode.trim().toUpperCase();
     if (cleaned === 'NAVRATRI2026' || cleaned === 'HAPPYDANDIYA') {
       setDiscountPercent(15);
       setPromoApplied(true);
+      setAppliedCouponCode(cleaned);
       toast.success('Promo Code Applied! 15% Festive Discount applied.');
-    } else if (cleaned === 'Premium50') {
+    } else if (cleaned === 'PREMIUM50') {
       setDiscountPercent(10);
       setPromoApplied(true);
+      setAppliedCouponCode(cleaned);
       toast.success('Premium Promo Applied! 10% Discount applied.');
     } else {
       toast.error('Invalid promo code. Try NAVRATRI2026');
@@ -179,12 +183,15 @@ export default function DandiyaDetailPage() {
       if (!isAuthenticated) {
         toast.info('Please log in or sign up to secure your Premium passes');
         router.push(`/login?redirect=/dandiya/${id}`);
+        setBooking(false);
         return;
       }
-      
-      if (!event) return;
 
-      // Extract and format mobile number smoothly without blocking the user
+      if (!event) {
+        setBooking(false);
+        return;
+      }
+
       let phoneToUse = contactPhone.replace(/\D/g, '');
       if (!phoneToUse && (user as any)?.phone) {
         phoneToUse = String((user as any).phone).replace(/\D/g, '');
@@ -193,34 +200,63 @@ export default function DandiyaDetailPage() {
         phoneToUse = (localStorage.getItem('user_phone') || localStorage.getItem('phone') || '').replace(/\D/g, '');
       }
       if (!phoneToUse || phoneToUse.length < 10) {
-        // Fallback default so user is never blocked and Razorpay does not prompt
-        phoneToUse = '9876543210';
+        toast.error('Please enter a valid 10-digit WhatsApp/mobile number to receive your pass.');
+        setBooking(false);
+        return;
       }
 
-      if (phoneToUse && phoneToUse !== '9876543210') {
-        localStorage.setItem('user_phone', phoneToUse);
-      }
+      localStorage.setItem('user_phone', phoneToUse);
 
       const resLoaded = await loadRazorpay();
       if (!resLoaded) {
         toast.error('Failed to initialize secure payment gateway. Please check your connection.');
+        setBooking(false);
         return;
       }
 
-      // Create order with live backend
-      const orderRes: any = await apiClient.post('/payments/create-order', { 
-        amount: finalAmount 
+      const referralCodeUsed = localStorage.getItem('referralCode') || localStorage.getItem('happylokam_referral_code') || undefined;
+
+      // 1. Create pending EventBooking first so payment order is strictly bound to server pricing
+      const bookRes: any = await apiClient.post('/events/book', {
+        eventId: id,
+        ticketsCount: ticketCount,
+        tierType: selectedTier.toLowerCase(),
+        tierName: activeTierConfig.name,
+        couponCode: appliedCouponCode || undefined,
+        referralCodeUsed,
       });
 
-      if (!orderRes || !orderRes.success) {
+      const createdBooking = bookRes?.data;
+      if (!bookRes?.success || !createdBooking?.id) {
+        throw new Error(bookRes?.error || 'Could not initialize ticket pass reservation.');
+      }
+
+      // If 100% wallet/free confirmed immediately
+      if (createdBooking.status === 'CONFIRMED' || createdBooking.totalAmount === 0) {
+        toast.success('🎉 Tickets confirmed! QR passes generated.');
+        router.push(`/dandiya/${id}/success?bookingId=${encodeURIComponent(createdBooking.id)}`);
+        setBooking(false);
+        return;
+      }
+
+      // 2. Create Razorpay order bound strictly to eventBookingId
+      const orderRes: any = await apiClient.post('/payments/create-order', {
+        eventBookingId: createdBooking.id,
+        purpose: 'EVENT',
+      });
+
+      if (!orderRes || !orderRes.success || !orderRes.data?.id) {
         throw new Error(orderRes?.error || 'Failed to initialize payment order');
       }
 
       const orderData = orderRes.data;
+      const rzpKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '';
+      if (!rzpKey) {
+        throw new Error('Razorpay key is not configured.');
+      }
 
-      // Prefill contact details so Razorpay skips the manual contact prompt
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_SjBHhCXWmZhVK6',
+        key: rzpKey,
         amount: orderData.amount,
         currency: orderData.currency || 'INR',
         name: 'happylokam Celebrations',
@@ -231,37 +267,40 @@ export default function DandiyaDetailPage() {
           email: user?.email || 'guest@happylokam.com',
           contact: phoneToUse,
         },
+        modal: {
+          ondismiss: () => setBooking(false),
+        },
         handler: async function (response: any) {
           try {
-            const referralCodeUsed = localStorage.getItem('referralCode') || undefined;
-            const bookRes: any = await apiClient.post('/events/book', {
-              eventId: id,
-              ticketsCount: ticketCount,
-              tierType: selectedTier.toLowerCase(),
-              tierName: activeTierConfig.name,
-              paymentId: response.razorpay_payment_id,
-              referralCodeUsed
+            const verifyRes: any = await apiClient.post('/payments/verify', {
+              razorpay_order_id: response.razorpay_order_id || orderData.id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              eventBookingId: createdBooking.id,
             });
 
-            if (!bookRes || !bookRes.success) {
-              throw new Error(bookRes?.error || 'Booking verification failed');
+            if (!verifyRes?.success) {
+              throw new Error(verifyRes?.error || 'Payment verification failed');
             }
 
-            toast.success('🎉 Tickets confirmed! QR passes generated.');
-            router.push(`/dandiya/${id}/success`);
+            toast.success('🎉 Payment verified & tickets confirmed! QR pass generated.');
+            router.push(`/dandiya/${id}/success?bookingId=${encodeURIComponent(createdBooking.id)}`);
           } catch (err: any) {
-            toast.error(err.message || 'Payment verification failed. Our team will assist you.');
+            toast.error(err.message || 'Payment verification failed. Check My Bookings or contact support.');
+            setBooking(false);
           }
         },
-        theme: { color: '#f59e0b' }
+        theme: { color: '#f59e0b' },
       };
 
       const paymentObject = new (window as any).Razorpay(options);
+      paymentObject.on('payment.failed', (resp: any) => {
+        toast.error(resp?.error?.description || 'Payment failed or cancelled.');
+        setBooking(false);
+      });
       paymentObject.open();
-
     } catch (err: any) {
       toast.error(err.message || 'Payment initiation failed. Please try again.');
-    } finally {
       setBooking(false);
     }
   };
@@ -319,14 +358,15 @@ export default function DandiyaDetailPage() {
       {/* HERO BANNER SECTION (100% Mobile Responsive) */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2">
         <div className="relative isolate rounded-3xl overflow-hidden min-h-[360px] sm:min-h-[460px] border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] flex flex-col justify-end p-5 sm:p-8 bg-zinc-950">
-          <img
-            src={event.imageUrl && event.imageUrl.trim().length > 10 ? event.imageUrl : 'https://images.unsplash.com/photo-1605808360022-d8f1618684cb?q=80&w=1600'}
-            alt={event.title}
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1605808360022-d8f1618684cb?q=80&w=1600';
-            }}
-            className="absolute inset-0 w-full h-full object-cover object-center z-0 transition-all duration-700 hover:scale-105"
-          />
+          {event.imageUrl && event.imageUrl.trim().length > 10 ? (
+            <img
+              src={event.imageUrl}
+              alt={event.title}
+              className="absolute inset-0 w-full h-full object-cover object-center z-0 transition-all duration-700 hover:scale-105"
+            />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-rose-950 via-amber-950 to-slate-950 z-0" />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/60 to-black/25 z-[1] pointer-events-none" />
 
           {/* Floating Badges */}
@@ -488,14 +528,17 @@ export default function DandiyaDetailPage() {
                 </span>
               </div>
               <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-black/40 aspect-[16/9] sm:aspect-[21/9]">
-                <img
-                  src={event.imageUrl && event.imageUrl.trim().length > 10 ? event.imageUrl : 'https://images.unsplash.com/photo-1605808360022-d8f1618684cb?q=80&w=1600'}
-                  alt={`${event.title} Poster`}
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1605808360022-d8f1618684cb?q=80&w=1600';
-                  }}
-                  className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-500"
-                />
+                {event.imageUrl && event.imageUrl.trim().length > 10 ? (
+                  <img
+                    src={event.imageUrl}
+                    alt={`${event.title} Poster`}
+                    className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-rose-900 via-amber-900 to-slate-950 flex items-center justify-center text-white/60 text-sm font-bold">
+                    No poster uploaded
+                  </div>
+                )}
               </div>
             </div>
 
@@ -681,7 +724,7 @@ export default function DandiyaDetailPage() {
               {/* HELPLINE & CONCIERGE ASSISTANCE */}
               <div className="rounded-2xl bg-zinc-950/40 border border-white/5 p-4 text-xs text-zinc-400 space-y-1">
                 <p className="font-semibold text-white">Need Table or Bulk Booking Assistance?</p>
-                <p>Call our 24/7 Navratri Concierge at <strong className="text-amber-400">+91 91234 56789</strong> or email support@happylokam.com</p>
+                <p>Call our 24/7 Concierge at <strong className="text-amber-400">+91 89692 55561</strong> or email support@happylokam.com</p>
               </div>
 
             </div>

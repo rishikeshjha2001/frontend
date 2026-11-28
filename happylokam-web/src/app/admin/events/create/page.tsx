@@ -17,7 +17,7 @@ export default function CreateCelebrationPage() {
     description: '',
     price: '',
     totalTickets: '100',
-    imageUrl: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&q=80',
+    imageUrl: '',
   });
   const [ticketTiers, setTicketTiers] = useState({
     single: '',

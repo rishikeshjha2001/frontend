@@ -86,18 +86,37 @@ export default function PartnerListings() {
                   )}
                   <div className="absolute top-4 right-4">
                     <span className={`px-3 py-1.5 text-xs font-bold rounded-full uppercase shadow-lg backdrop-blur-md
-                      ${listing.status === 'Active' || listing.status === 'ACTIVE' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'bg-white/10 text-zinc-400 border border-white/20'}`}
+                      ${['Active', 'ACTIVE', 'APPROVED'].includes(listing.status) ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'bg-white/10 text-zinc-400 border border-white/20'}`}
                     >
                       {listing.status}
                     </span>
                   </div>
                 </div>
                 <div className="p-6">
+                  <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                    <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                      {listing.category || 'VENUE'}
+                    </span>
+                    {listing.subCategory && (
+                      <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                        {listing.subCategory}
+                      </span>
+                    )}
+                  </div>
                   <h3 className="font-bold text-xl text-white mb-2">{listing.name}</h3>
-                  <div className="flex items-center text-zinc-400 text-sm mb-4">
+                  <div className="flex items-center text-zinc-400 text-sm mb-3">
                     <MapPin className="w-4 h-4 mr-1.5 text-rose-500" />
                     {listing.city}
                   </div>
+                  {Array.isArray(listing.tags) && listing.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mb-3">
+                      {listing.tags.slice(0, 4).map((t: string) => (
+                        <span key={t} className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] font-medium text-zinc-300">
+                          #{t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   <div className="flex items-center justify-between mt-6 pt-6 border-t border-white/10">
                     <span className="text-2xl font-bold text-rose-500">₹{listing.price}</span>
                     <Link href={`/partner/listings/${listing.id}`} className="text-sm font-medium text-blue-400 hover:text-blue-300 bg-blue-500/10 px-4 py-2 rounded-xl transition-colors">

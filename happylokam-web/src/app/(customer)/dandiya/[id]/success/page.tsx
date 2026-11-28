@@ -1,35 +1,45 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Download, Share2, MapPin, Calendar, CheckCircle2, QrCode, ArrowLeft } from 'lucide-react';
+import { Download, MapPin, Calendar, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import html2canvas from 'html2canvas';
+import { QRCodeSVG } from 'qrcode.react';
 import { apiClient } from '@/lib/api-client';
 
 export default function TicketSuccessPage() {
   const { id } = useParams();
+  const searchParams = useSearchParams();
+  const bookingIdParam = searchParams.get('bookingId') || '';
   const { user } = useAuth();
   const [event, setEvent] = useState<any>(null);
-  const [ticketId, setTicketId] = useState('');
+  const [verifiedBooking, setVerifiedBooking] = useState<any>(null);
+  const [ticketId, setTicketId] = useState(bookingIdParam);
   const ticketRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
-    const fetchEvent = async () => {
+    const fetchDetails = async () => {
       try {
         const data: any = await apiClient.get(`/events/${id}`);
-        if (data?.data) {
-          setEvent(data.data);
-        }
-      } catch (err) {}
+        if (data?.data) setEvent(data.data);
+      } catch {}
+      if (bookingIdParam) {
+        setTicketId(bookingIdParam);
+        try {
+          const bData: any = await apiClient.get(`/events/verify/${encodeURIComponent(bookingIdParam)}`);
+          if (bData?.data) {
+            setVerifiedBooking(bData.data);
+          }
+        } catch {}
+      }
     };
-    if (id) fetchEvent();
-    setTicketId(`HL-${Math.random().toString(36).substring(2, 10).toUpperCase()}`);
-  }, [id]);
+    if (id) fetchDetails();
+  }, [id, bookingIdParam]);
 
   const handleDownload = async () => {
     if (!ticketRef.current) return;
@@ -164,18 +174,26 @@ export default function TicketSuccessPage() {
 
               <div className="mb-6 space-y-1 print:mb-4">
                 <p className="text-xs text-zinc-500 uppercase tracking-wider print:text-gray-600">Ticket Holder</p>
-                <p className="text-base font-bold text-white print:text-black">{user?.name || 'Guest User'}</p>
-                <p className="text-sm font-medium text-zinc-400 print:text-gray-700">{(user as any)?.phone || 'No Phone'}</p>
-                <p className="text-xs text-zinc-500 mt-2 font-mono">TICKET ID: {ticketId}</p>
+                <p className="text-base font-bold text-white print:text-black">{verifiedBooking?.user?.name || user?.name || 'Guest User'}</p>
+                <p className="text-sm font-medium text-zinc-400 print:text-gray-700">{(user as any)?.phone || 'Verified Entry Pass'}</p>
+                <p className="text-xs text-zinc-500 mt-2 font-mono">TICKET ID: {ticketId || 'Pending Verification'}</p>
               </div>
 
               <div className="flex justify-between items-center pt-2 border-t border-white/10 print:border-black/10 print:pt-4 mt-2">
                 <div>
-                  <p className="text-xs text-zinc-500 uppercase tracking-wider mb-1 print:text-gray-600">Price Per Ticket</p>
-                  <p className="text-lg font-mono font-bold text-white print:text-black">₹{event?.price || 0}</p>
+                  <p className="text-xs text-zinc-500 uppercase tracking-wider mb-1 print:text-gray-600">
+                    {verifiedBooking ? `${verifiedBooking.ticketsCount} Pass(es) Paid` : 'Price Per Ticket'}
+                  </p>
+                  <p className="text-lg font-mono font-bold text-white print:text-black">
+                    ₹{verifiedBooking?.totalAmount ?? event?.price ?? 0}
+                  </p>
                 </div>
-                <div className="w-24 h-24 bg-white rounded-xl p-2 flex items-center justify-center border border-zinc-200">
-                  <QrCode className="w-full h-full text-black" />
+                <div className="w-24 h-24 bg-white rounded-xl p-1.5 flex items-center justify-center border border-zinc-200">
+                  <QRCodeSVG
+                    value={JSON.stringify({ ticketId: ticketId || id, eventId: id, status: verifiedBooking?.status || 'CONFIRMED' })}
+                    size={80}
+                    level="M"
+                  />
                 </div>
               </div>
             </div>

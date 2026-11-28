@@ -125,7 +125,7 @@ export default function LandingPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-rose-500/30 font-sans overflow-hidden">
       
       {/* 1. ADVANCED HERO SLIDER SECTION */}
-      <section className="relative min-h-screen flex items-center justify-center px-4 pt-20 overflow-hidden bg-slate-900">
+      <section className="relative min-h-[76vh] sm:min-h-[88vh] flex items-center justify-center px-4 pt-8 pb-12 sm:pt-14 overflow-hidden bg-slate-900">
         
         {/* Animated Background Slider */}
         <AnimatePresence mode="wait">
@@ -137,17 +137,16 @@ export default function LandingPage() {
             transition={{ duration: 1.2 }}
             className="absolute inset-0 z-0"
           >
-            <img 
-              src={currentSlideData.image} 
-              alt={currentSlideData.title1} 
-              fetchPriority={currentSlide === 0 ? "high" : "auto"}
-              loading={currentSlide === 0 ? "eager" : "lazy"}
-              decoding={currentSlide === 0 ? "sync" : "async"}
-              className="w-full h-full object-cover opacity-60"
-              onError={(e) => {
-                e.currentTarget.src = 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&q=80&w=1200';
-              }}
-            />
+            {currentSlideData.image && (
+              <img 
+                src={currentSlideData.image} 
+                alt={currentSlideData.title1} 
+                fetchPriority={currentSlide === 0 ? "high" : "auto"}
+                loading={currentSlide === 0 ? "eager" : "lazy"}
+                decoding={currentSlide === 0 ? "sync" : "async"}
+                className="w-full h-full object-cover opacity-60"
+              />
+            )}
             {/* Accurate Cinematic Vignette Overlay */}
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,0,0,0.1)_0%,_rgba(0,0,0,0.55)_65%,_rgba(15,23,42,0.95)_100%)] pointer-events-none" />
             <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-transparent to-slate-900 pointer-events-none" />
@@ -187,30 +186,30 @@ export default function LandingPage() {
                 </span>
               </div>
 
-              <h1 className="text-6xl md:text-8xl lg:text-[7rem] font-black font-playfair tracking-tight mb-6 leading-[1.1]">
+              <h1 className="text-3xl sm:text-5xl md:text-7xl lg:text-[6.5rem] font-black font-playfair tracking-tight mb-4 sm:mb-6 leading-[1.1] px-2">
                 <span className="block text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.2)]">{currentSlideData.title1}</span>
                 <span className={`block text-transparent bg-clip-text bg-gradient-to-r ${currentSlideData.gradient} pb-2 drop-shadow-2xl`}>
                   {currentSlideData.title2}
                 </span>
               </h1>
 
-              <p className="text-lg md:text-2xl text-slate-200 mb-12 max-w-3xl mx-auto leading-relaxed font-light drop-shadow-md">
+              <p className="text-base sm:text-lg md:text-2xl text-slate-200 mb-8 sm:mb-12 max-w-3xl mx-auto px-2 leading-relaxed font-light drop-shadow-md">
                 {currentSlideData.desc}
               </p>
 
               {/* Premium Floating Search Bar */}
-              <div className="w-full max-w-3xl mx-auto bg-white/10 backdrop-blur-2xl p-2 md:p-3 rounded-full border border-white/20 shadow-[0_8px_32px_rgba(0,0,0,0.3)] flex items-center justify-between gap-2 mb-16 group hover:bg-white/15 transition-all">
-                <div className="flex-1 flex items-center gap-3 px-4">
-                  <Search className="w-6 h-6 text-rose-300" />
+              <div className="w-full max-w-3xl mx-auto bg-white/10 backdrop-blur-2xl p-2 sm:p-3 rounded-2xl sm:rounded-full border border-white/20 shadow-[0_8px_32px_rgba(0,0,0,0.3)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 mb-10 sm:mb-16 group hover:bg-white/15 transition-all">
+                <div className="flex-1 flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-1.5 sm:py-0 min-w-0">
+                  <Search className="w-5 h-5 sm:w-6 sm:h-6 text-rose-300 shrink-0" />
                   <input 
                     type="text" 
-                    placeholder="Search for Dandiya, Venues, Pandits, Decorators..." 
-                    className="w-full bg-transparent text-white placeholder:text-slate-300 text-lg outline-none font-medium"
+                    placeholder="Search Venues, Pandits, Decorators..." 
+                    className="w-full min-w-0 bg-transparent text-white placeholder:text-slate-300 text-sm sm:text-lg outline-none font-medium"
                     onClick={() => { window.location.href = '/search' }}
                   />
                 </div>
-                <Link href={currentSlideData.ctaLink || '/search'}>
-                  <button className="bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white px-8 md:px-10 py-4 rounded-full font-black text-lg shadow-[0_0_20px_rgba(225,29,72,0.4)] hover:shadow-[0_0_30px_rgba(225,29,72,0.6)] transition-all transform group-hover:scale-105 whitespace-nowrap">
+                <Link href={currentSlideData.ctaLink || '/search'} className="w-full sm:w-auto shrink-0">
+                  <button className="w-full sm:w-auto bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white px-6 sm:px-8 md:px-10 py-3 sm:py-4 rounded-xl sm:rounded-full font-black text-sm sm:text-lg shadow-[0_0_20px_rgba(225,29,72,0.4)] hover:shadow-[0_0_30px_rgba(225,29,72,0.6)] transition-all transform group-hover:scale-105 whitespace-nowrap">
                     {currentSlideData.ctaText}
                   </button>
                 </Link>
@@ -298,7 +297,11 @@ export default function LandingPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {events.map((evt, idx) => (
                 <div key={evt.id || idx} className="group relative h-[350px] rounded-[2rem] overflow-hidden shadow-lg cursor-pointer border border-gray-100">
-                  <img src={evt.imageUrl || evt.image || "https://images.unsplash.com/photo-1598284693998-5c4e97eb65e8?q=80&w=800&auto=format&fit=crop"} alt={evt.title} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  {(evt.imageUrl || evt.image) ? (
+                    <img src={evt.imageUrl || evt.image} alt={evt.title} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  ) : (
+                    <div className="absolute inset-0 bg-gradient-to-br from-rose-900 via-slate-900 to-slate-950" />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent" />
                   <div className="absolute top-6 left-6 bg-rose-600 text-white px-4 py-2 rounded-full font-bold text-sm shadow-md flex items-center gap-2">
                     <Calendar className="w-4 h-4" /> {evt.category || 'Event'}
@@ -361,12 +364,19 @@ export default function LandingPage() {
                   >
                     <div>
                       {/* Image Card with Red Corner Tag */}
-                      <div className="h-52 overflow-hidden relative">
-                        <img
-                          src={item.image || "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80"}
-                          alt={item.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
+                      <div className="h-52 overflow-hidden relative bg-slate-100">
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center text-slate-400">
+                            <Sparkles className="w-8 h-8 mb-1 text-slate-300" />
+                            <span className="text-[11px] font-bold">No photo uploaded</span>
+                          </div>
+                        )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
 
                         {/* Top-Left Item Type Badge */}
@@ -475,12 +485,18 @@ export default function LandingPage() {
                 className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-300 border border-emerald-100/60 hover:border-emerald-500/40 group flex flex-col justify-between"
               >
                 <div>
-                  <div className="h-56 overflow-hidden relative">
-                    <img
-                      src={pkg.imageUrl || pkg.image || "https://images.unsplash.com/photo-1590073242678-70ee3fc28e8e?auto=format&fit=crop&w=800&q=80"}
-                      alt={pkg.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
+                  <div className="h-56 overflow-hidden relative bg-emerald-950/10">
+                    {(pkg.imageUrl || pkg.image) ? (
+                      <img
+                        src={pkg.imageUrl || pkg.image}
+                        alt={pkg.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-emerald-600/40">
+                        <Compass className="w-12 h-12" />
+                      </div>
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                     
                     <div className="absolute top-4 left-4 bg-emerald-600 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-md">
@@ -614,8 +630,15 @@ export default function LandingPage() {
               Explore more <ArrowRight className="w-5 h-5" />
             </Link>
           </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="relative h-[500px] rounded-[3rem] overflow-hidden shadow-2xl">
-            <img src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&q=80&w=1200" alt="Wedding Couple" className="absolute inset-0 w-full h-full object-cover" />
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="relative h-[500px] rounded-[3rem] overflow-hidden shadow-2xl bg-gradient-to-br from-rose-600 via-rose-700 to-slate-900 flex flex-col justify-between p-10 text-white">
+            <div className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/20">
+              <Sparkles className="w-7 h-7 text-amber-300" />
+            </div>
+            <div>
+              <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-black uppercase tracking-wider mb-4">Instant Verified Pass</span>
+              <h3 className="text-3xl font-black font-playfair leading-snug">Reserve Verified Celebration Partners Directly</h3>
+              <p className="mt-3 text-rose-100 text-sm leading-relaxed">Zero middlemen, transparent 20% token booking options, and instant digital QR confirmations.</p>
+            </div>
           </motion.div>
         </div>
       </section>

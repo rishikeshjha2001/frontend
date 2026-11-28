@@ -195,51 +195,53 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
           {/* Date Picker Controls */}
-          <div className="flex items-center gap-2 bg-zinc-900/80 p-1.5 rounded-xl border border-white/10 backdrop-blur-xl shadow-lg">
-            <Calendar className="w-4 h-4 text-rose-500 ml-2" />
+          <div className="w-full sm:w-auto flex flex-wrap sm:flex-nowrap items-center gap-2 bg-zinc-900/80 p-1.5 rounded-xl border border-white/10 backdrop-blur-xl shadow-lg">
+            <Calendar className="w-4 h-4 text-rose-500 ml-1.5 shrink-0" />
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="bg-transparent border-none text-white text-xs focus:ring-0 outline-none px-1 py-1 [&::-webkit-calendar-picker-indicator]:filter [&::-webkit-calendar-picker-indicator]:invert"
+              className="bg-transparent border-none text-white text-xs focus:ring-0 outline-none px-1 py-1 shrink-0 [&::-webkit-calendar-picker-indicator]:filter [&::-webkit-calendar-picker-indicator]:invert"
             />
             <span className="text-zinc-500 text-xs">to</span>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="bg-transparent border-none text-white text-xs focus:ring-0 outline-none px-1 py-1 [&::-webkit-calendar-picker-indicator]:filter [&::-webkit-calendar-picker-indicator]:invert"
+              className="bg-transparent border-none text-white text-xs focus:ring-0 outline-none px-1 py-1 shrink-0 [&::-webkit-calendar-picker-indicator]:filter [&::-webkit-calendar-picker-indicator]:invert"
             />
             {(startDate || endDate) && (
               <button
                 onClick={() => { setStartDate(''); setEndDate(''); }}
-                className="text-xs text-zinc-400 hover:text-white px-2 py-0.5 rounded bg-white/5"
+                className="text-xs text-zinc-400 hover:text-white px-2 py-0.5 rounded bg-white/5 shrink-0"
               >
                 Clear
               </button>
             )}
           </div>
 
-          {/* Refresh Button */}
-          <button
-            onClick={() => fetchDashboardData(true)}
-            disabled={refreshing}
-            className="p-2.5 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 hover:text-white rounded-xl border border-white/10 transition-all shadow-lg disabled:opacity-50"
-            title="Refresh Real-time Data"
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-rose-500' : ''}`} />
-          </button>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            {/* Refresh Button */}
+            <button
+              onClick={() => fetchDashboardData(true)}
+              disabled={refreshing}
+              className="p-2.5 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 hover:text-white rounded-xl border border-white/10 transition-all shadow-lg disabled:opacity-50"
+              title="Refresh Real-time Data"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-rose-500' : ''}`} />
+            </button>
 
-          {/* Export Report */}
-          <button
-            onClick={handleExport}
-            className="flex items-center gap-2 px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-medium text-xs transition-all shadow-[0_0_20px_rgba(225,29,72,0.35)] hover:shadow-[0_0_25px_rgba(225,29,72,0.5)] active:scale-95"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            Export Ledger
-          </button>
+            {/* Export Report */}
+            <button
+              onClick={handleExport}
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-medium text-xs transition-all shadow-[0_0_20px_rgba(225,29,72,0.35)] hover:shadow-[0_0_25px_rgba(225,29,72,0.5)] active:scale-95"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              Export Ledger
+            </button>
+          </div>
         </div>
       </div>
 
@@ -488,12 +490,12 @@ export default function AdminDashboardPage() {
             <p className="text-xs text-zinc-400 mt-1">Real-time incoming customer orders, event passes, and service bookings</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
             {/* Filter Pills */}
-            <div className="flex items-center bg-black/40 p-1 rounded-xl border border-white/10">
+            <div className="flex items-center bg-black/40 p-1 rounded-xl border border-white/10 overflow-x-auto max-w-full">
               <button
                 onClick={() => setSelectedFilter('ALL')}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                   selectedFilter === 'ALL' ? 'bg-rose-600 text-white shadow' : 'text-zinc-400 hover:text-white'
                 }`}
               >
@@ -501,7 +503,7 @@ export default function AdminDashboardPage() {
               </button>
               <button
                 onClick={() => setSelectedFilter('EVENT_PASS')}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                   selectedFilter === 'EVENT_PASS' ? 'bg-rose-600 text-white shadow' : 'text-zinc-400 hover:text-white'
                 }`}
               >
@@ -509,7 +511,7 @@ export default function AdminDashboardPage() {
               </button>
               <button
                 onClick={() => setSelectedFilter('SERVICE')}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                   selectedFilter === 'SERVICE' ? 'bg-rose-600 text-white shadow' : 'text-zinc-400 hover:text-white'
                 }`}
               >
@@ -518,20 +520,20 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Search Input */}
-            <div className="relative">
+            <div className="relative flex-1 sm:flex-none">
               <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search name, phone, code..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 pr-3 py-1.5 text-xs bg-zinc-950/80 border border-white/10 rounded-xl text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500/50 w-44 sm:w-56"
+                className="pl-8 pr-3 py-1.5 text-xs bg-zinc-950/80 border border-white/10 rounded-xl text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500/50 w-full sm:w-56"
               />
             </div>
 
             <Link
               href="/admin/bookings"
-              className="flex items-center gap-1 text-xs font-semibold text-rose-400 hover:text-rose-300 transition-colors ml-auto sm:ml-0"
+              className="flex items-center gap-1 text-xs font-semibold text-rose-400 hover:text-rose-300 transition-colors ml-auto sm:ml-0 whitespace-nowrap"
             >
               Full Ledger <ChevronRight className="w-3.5 h-3.5" />
             </Link>

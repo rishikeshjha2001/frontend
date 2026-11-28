@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { apiClient } from '@/lib/api-client';
+import { apiClient, getStoredAuthToken } from '@/lib/api-client';
 
 interface User {
   id: string;
@@ -36,15 +36,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(currentUser);
         if (typeof window !== 'undefined') {
           localStorage.setItem('user', JSON.stringify(currentUser));
+          if (typeof response.token === 'string' && response.token && response.token !== 'null' && response.token !== 'undefined') {
+            localStorage.setItem('token', response.token);
+          }
         }
       }
-    } catch (error) {
-      // If 401 or invalid token, clean stale user gracefully
-      if (typeof window !== 'undefined') {
-        const token = localStorage.getItem('token');
-        if (!token) {
-          setUser(null);
-        }
+    } catch (error: any) {
+      // On 401, session is invalid/expired even with HttpOnly cookie
+      if (error?.status === 401 || !getStoredAuthToken()) {
+        setUser(null);
       }
     } finally {
       setIsLoading(false);
@@ -52,32 +52,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const refreshToken = async () => {
+    let storedToken: string | null = null;
+    let storedUser: string | null = null;
     if (typeof window !== 'undefined') {
-      const storedToken = localStorage.getItem('token');
-      const storedUser = localStorage.getItem('user');
+      storedToken = getStoredAuthToken();
+      storedUser = localStorage.getItem('user');
       if (storedUser) {
         try {
           setUser(JSON.parse(storedUser));
         } catch (e) {}
       }
-      if (storedToken) {
-        await fetchUser();
-        return;
-      }
     }
-    const hasCookie = typeof document !== 'undefined' && document.cookie.includes('accessToken');
-    if (!hasCookie) {
-      setUser(null);
-      setIsLoading(false);
+
+    if (storedToken || storedUser) {
+      await fetchUser();
       return;
     }
+
     try {
-      await apiClient.post('/auth/refresh', {});
-      await fetchUser();
-    } catch (error) {
-      if (typeof window !== 'undefined' && !localStorage.getItem('token')) {
+      const sessionRes: any = await apiClient.get('/auth/session');
+      if (sessionRes?.authenticated && sessionRes?.user?.id) {
+        setUser(sessionRes.user);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('user', JSON.stringify(sessionRes.user));
+          if (typeof sessionRes.token === 'string' && sessionRes.token && sessionRes.token !== 'null' && sessionRes.token !== 'undefined') {
+            localStorage.setItem('token', sessionRes.token);
+          }
+        }
+      } else {
         setUser(null);
       }
+    } catch {
+      setUser(null);
+    } finally {
       setIsLoading(false);
     }
   };

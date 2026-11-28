@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2, Bell, Check } from 'lucide-react';
 import { toast } from 'sonner';
+import { authFetch } from '@/lib/auth-fetch';
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -10,9 +11,7 @@ export default function NotificationsPage() {
 
   const fetchNotifications = async () => {
     try {
-      const res = await fetch('/api/v1/notifications/my', {
-        credentials: 'include'
-      });
+      const res = await authFetch('/api/v1/notifications/my');
       if (!res.ok) throw new Error('Failed to fetch notifications');
       const data = await res.json();
       setNotifications(data.data || []);
@@ -29,9 +28,8 @@ export default function NotificationsPage() {
 
   const handleMarkRead = async (id: string) => {
     try {
-      const res = await fetch(`/api/v1/notifications/${id}/read`, {
+      const res = await authFetch(`/api/v1/notifications/${id}/read`, {
         method: 'PUT',
-        credentials: 'include'
       });
       if (!res.ok) throw new Error('Failed to mark as read');
       fetchNotifications();

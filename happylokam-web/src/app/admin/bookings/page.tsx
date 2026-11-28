@@ -198,42 +198,42 @@ export default function AdminBookingsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#07090e] text-zinc-200 p-4 sm:p-6 lg:p-10 font-sans relative overflow-x-hidden">
+    <div className="space-y-6 pb-12 font-sans relative overflow-x-hidden">
       {/* Ambient background glows */}
       <div className="fixed top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-rose-600/10 blur-[140px] pointer-events-none" />
       <div className="fixed top-[40%] right-[-10%] w-[500px] h-[500px] rounded-full bg-amber-500/10 blur-[150px] pointer-events-none" />
 
-      <div className="max-w-[1600px] mx-auto space-y-8 relative z-10">
+      <div className="max-w-[1600px] mx-auto space-y-6 relative z-10">
         {/* Top Header Bar */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-zinc-900/60 p-6 rounded-3xl border border-white/10 backdrop-blur-2xl shadow-2xl">
-          <div>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-zinc-900/60 p-4 sm:p-6 rounded-3xl border border-white/10 backdrop-blur-2xl shadow-2xl">
+          <div className="w-full md:w-auto">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/20 text-white">
-                <Ticket className="w-6 h-6" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/20 text-white shrink-0">
+                <Ticket className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <div>
-                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight">
                   All Bookings & Celebration Passes
                 </h1>
                 <p className="text-xs sm:text-sm text-zinc-400 mt-1 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" /> Live synchronized database of all customer reservations & tickets
+                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" /> Live synchronized database of all customer reservations & tickets
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 w-full md:w-auto">
+          <div className="flex items-center gap-2.5 w-full md:w-auto">
             <button
               onClick={fetchBookings}
               disabled={loading}
-              className="flex items-center gap-2 px-4 py-2.5 bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-200 rounded-xl text-xs font-semibold border border-white/10 transition-all hover:scale-105 active:scale-95"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-200 rounded-xl text-xs font-semibold border border-white/10 transition-all active:scale-95"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-amber-400' : ''}`} />
               Refresh
             </button>
             <button
               onClick={handleExportCSV}
-              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-rose-600 to-amber-600 text-white rounded-xl text-xs font-bold shadow-[0_0_25px_rgba(225,29,72,0.35)] hover:shadow-[0_0_35px_rgba(225,29,72,0.5)] transition-all hover:scale-105 active:scale-95"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-gradient-to-r from-rose-600 to-amber-600 text-white rounded-xl text-xs font-bold shadow-[0_0_25px_rgba(225,29,72,0.35)] hover:shadow-[0_0_35px_rgba(225,29,72,0.5)] transition-all active:scale-95"
             >
               <Download className="w-4 h-4" />
               Export CSV
@@ -242,7 +242,7 @@ export default function AdminBookingsPage() {
         </div>
 
         {/* Quick KPI Stats Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="bg-zinc-900/60 border border-white/10 rounded-2xl p-5 backdrop-blur-xl relative overflow-hidden group hover:border-rose-500/40 transition-all">
             <div className="flex items-center justify-between text-zinc-400 text-xs font-bold uppercase tracking-wider">
               <span>Total Bookings</span>

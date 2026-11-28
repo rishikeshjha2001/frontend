@@ -45,12 +45,12 @@ export default function CustomerBlogsPage() {
           {blogs.map(blog => (
             <div key={blog.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
               <div 
-                className="h-48 w-full bg-gray-200" 
-                style={{ 
-                  backgroundImage: `url(${blog.featuredImage || 'https://images.unsplash.com/photo-1530103862676-de3c9de59f9e?auto=format&fit=crop&w=600&q=80'})`, 
+                className="h-48 w-full bg-gradient-to-br from-rose-100 to-slate-200" 
+                style={blog.featuredImage ? { 
+                  backgroundImage: `url(${blog.featuredImage})`, 
                   backgroundSize: 'cover', 
                   backgroundPosition: 'center' 
-                }} 
+                } : undefined} 
               />
               <div className="p-6">
                 <p className="text-sm font-medium text-rose-600 mb-2">

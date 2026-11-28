@@ -170,7 +170,7 @@ export default function AdminPartnerVerificationsPage() {
   const rejectedCount = partners.filter(p => p.status === 'REJECTED').length;
 
   return (
-    <div className="min-h-screen bg-[#07090e] text-zinc-200 p-4 sm:p-6 lg:p-10 font-sans relative overflow-x-hidden">
+    <div className="space-y-8 text-zinc-200 font-sans relative pb-12">
       {/* Background ambient lighting */}
       <div className="fixed top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-rose-600/10 blur-[140px] pointer-events-none" />
       <div className="fixed top-[40%] right-[-10%] w-[500px] h-[500px] rounded-full bg-amber-500/10 blur-[150px] pointer-events-none" />
@@ -329,7 +329,7 @@ export default function AdminPartnerVerificationsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[850px] text-left border-collapse">
                 <thead>
                   <tr className="border-b border-white/10 bg-white/[0.02] text-xs uppercase tracking-wider text-zinc-400">
                     <th className="p-4 sm:p-5 font-bold">Business & Partner</th>

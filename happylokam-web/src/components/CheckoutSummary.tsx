@@ -16,10 +16,12 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
   totalPayable,
 }) => {
   const formatCurrency = (amount: number) => {
+    const numericAmount = Number(amount || 0);
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
-    }).format(amount / 100);
+      maximumFractionDigits: 2,
+    }).format(isNaN(numericAmount) ? 0 : numericAmount);
   };
 
   return (

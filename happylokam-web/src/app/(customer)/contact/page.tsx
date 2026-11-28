@@ -18,18 +18,41 @@ export default function ContactPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formState.name || !formState.email || !formState.message) {
+    if (!formState.name.trim() || !formState.email.trim() || !formState.message.trim()) {
       toast.error('Please fill in all required fields');
       return;
     }
 
     setSubmitting(true);
-    // Simulate fast reliable submission
-    setTimeout(() => {
-      setSubmitting(false);
+    try {
+      const res = await fetch('/api/v1/support/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          userName: formState.name.trim(),
+          userEmail: formState.email.trim(),
+          userPhone: formState.phone.trim() || '0000000000',
+          category: 'GENERAL',
+          subject: formState.subject || 'General Inquiry',
+          message: formState.message.trim(),
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error || 'Could not submit inquiry right now.');
+      }
       setSubmitted(true);
-      toast.success('Your message has been received! Our celebration concierge will contact you within 2 hours.');
-    }, 1000);
+      toast.success(
+        json?.data?.ticketNumber
+          ? `Inquiry submitted! Ticket #${json.data.ticketNumber}. Our team will respond within 2 hours.`
+          : 'Your message has been received! Our celebration concierge will contact you within 2 hours.'
+      );
+    } catch (err: any) {
+      toast.error(err?.message || 'Submission failed. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (

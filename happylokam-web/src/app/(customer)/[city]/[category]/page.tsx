@@ -194,12 +194,8 @@ export default async function GeoCategorySeoPage({ params }: PageProps) {
             href={`/event-planner?city=${encodeURIComponent(city)}`}
             className="group flex flex-col bg-zinc-900/60 border border-rose-500/30 rounded-3xl overflow-hidden hover:bg-zinc-800/80 transition-all hover:-translate-y-1 hover:shadow-2xl hover:shadow-rose-500/20"
           >
-            <div className="aspect-[4/3] bg-zinc-800 relative overflow-hidden">
-              <img
-                src="https://images.unsplash.com/photo-1519741497674-611481863552?w=800&auto=format&fit=crop&q=80"
-                alt={`${category} in ${city}`}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
+            <div className="aspect-[4/3] bg-gradient-to-br from-rose-900 via-zinc-900 to-zinc-950 relative overflow-hidden">
+              <div className="absolute inset-0 flex items-center justify-center text-rose-300/30 text-6xl font-black">✨</div>
               <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
               <div className="absolute top-4 left-4 z-20 px-3 py-1 bg-rose-600 text-white text-xs font-black rounded-full uppercase tracking-wider">
                 AI Planner Match
@@ -227,12 +223,8 @@ export default async function GeoCategorySeoPage({ params }: PageProps) {
             href="/wedding-venues"
             className="group flex flex-col bg-zinc-900/60 border border-zinc-800 rounded-3xl overflow-hidden hover:bg-zinc-800/80 transition-all hover:-translate-y-1 hover:shadow-2xl"
           >
-            <div className="aspect-[4/3] bg-zinc-800 relative overflow-hidden">
-              <img
-                src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=800&auto=format&fit=crop&q=80"
-                alt={`Wedding Lawns in ${city}`}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
+            <div className="aspect-[4/3] bg-gradient-to-br from-emerald-950 via-zinc-900 to-zinc-950 relative overflow-hidden">
+              <div className="absolute inset-0 flex items-center justify-center text-emerald-300/30 text-6xl font-black">🏛️</div>
               <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
               <div className="absolute top-4 left-4 z-20 px-3 py-1 bg-black/60 backdrop-blur-md text-white text-xs font-bold rounded-full uppercase tracking-wider">
                 Verified Venues
