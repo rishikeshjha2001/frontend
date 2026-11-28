@@ -14,6 +14,7 @@ import {
   PRIMARY_CELEBRATION_TABS,
   DEFAULT_ALL_SUBCATEGORIES,
   PrimaryCelebrationTab,
+  getSubCategoryImage,
 } from '@/constants/celebrationHierarchy';
 import { resolvePhotoUri } from '@/utils/photo';
 import { WebLeftMultiTabFilters } from '@/components/WebLeftMultiTabFilters';
@@ -559,14 +560,9 @@ function ExplorePageInner({
           <div className="flex items-center gap-2">
             <span className="text-xl">{activeOccasionHierarchy ? activeOccasionHierarchy.icon : '✨'}</span>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-extrabold text-slate-900 tracking-tight">
-                  {activeOccasionHierarchy ? `${activeOccasionHierarchy.title} Sub-Categories` : 'Popular Celebration Categories'}
-                </h3>
-                <span className="bg-rose-100 text-rose-700 text-[10px] font-black px-2 py-0.5 rounded-full">
-                  {activeOccasionHierarchy ? activeOccasionHierarchy.badgeTag : '✨ Verified Services'}
-                </span>
-              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 tracking-tight">
+                {activeOccasionHierarchy ? `${activeOccasionHierarchy.title} Services` : 'Celebration Services & Categories'}
+              </h3>
               <p className="text-xs text-slate-500 font-medium">
                 {activeOccasionHierarchy?.bannerSubtitle || 'Explore handpicked celebration venues, feast catering, styling & rituals'}
               </p>
@@ -574,7 +570,7 @@ function ExplorePageInner({
           </div>
 
           {/* Sub-Category Boxes Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 pt-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 pt-2">
             {currentSubCategories.map((sub) => {
               const isActive = selectedSubCategory === sub.id || (selectedSubCategory === 'ALL' && sub.categoryKey === 'ALL');
               return (
@@ -587,23 +583,21 @@ function ExplorePageInner({
                       setSelectedSubCategory(sub.id);
                     }
                   }}
-                  className={`p-3.5 rounded-2xl text-left transition-all flex flex-col justify-between border cursor-pointer ${isActive
+                  className={`group p-2.5 rounded-2xl text-left transition-all flex flex-col justify-between border cursor-pointer overflow-hidden ${isActive
                     ? 'bg-rose-50/80 border-rose-500 shadow-md shadow-rose-500/10 ring-2 ring-rose-500/20'
                     : 'bg-white hover:bg-slate-50 border-slate-200/90 hover:border-slate-300 shadow-xs'
                     }`}
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg ${isActive ? 'bg-rose-100 text-rose-700' : 'bg-slate-100/80 text-slate-700'}`}>
-                      {sub.icon}
-                    </span>
-                    {isActive ? (
-                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white">
-                        Active
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
-                        Explore
-                      </span>
+                  <div className="relative w-full h-24 rounded-xl overflow-hidden mb-2 bg-slate-100">
+                    <img
+                      src={getSubCategoryImage(sub)}
+                      alt={sub.label}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
+                    {isActive && (
+                      <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center shadow">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </div>
                     )}
                   </div>
                   <div>
@@ -621,56 +615,7 @@ function ExplorePageInner({
         </div>
       </div>
 
-      {/* Quick Filter Pills Strip */}
-      <div className="bg-slate-50 border-b border-slate-200/80 py-2.5 px-4 overflow-x-auto">
-        <div className="max-w-7xl mx-auto flex items-center gap-2">
-          <button
-            onClick={() => setFoodFilter(prev => prev === 'veg_only' ? 'all' : 'veg_only')}
-            className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${foodFilter === 'veg_only'
-              ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
-              }`}
-          >
-            🥦 Pure Veg Only
-          </button>
-          <button
-            onClick={() => setPriceRange(prev => prev === 50000 ? 500000 : 50000)}
-            className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${priceRange <= 50000
-              ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
-              }`}
-          >
-            💰 Under ₹50K
-          </button>
-          <button
-            onClick={() => setRatingFilter(prev => prev >= 4.5 ? 0 : 4.5)}
-            className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${ratingFilter >= 4.5
-              ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
-              }`}
-          >
-            ⭐ 4.5+ Rating
-          </button>
-          <button
-            onClick={() => setAcOnly(prev => !prev)}
-            className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${acOnly
-              ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
-              }`}
-          >
-            ❄️ Central AC
-          </button>
-          <button
-            onClick={() => setValetOnly(prev => !prev)}
-            className={`px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0 border ${valetOnly
-              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
-              }`}
-          >
-            🅿️ Valet Parking
-          </button>
-        </div>
-      </div>
+
 
       <div className="max-w-7xl mx-auto px-4 mt-8 flex flex-col lg:flex-row gap-8">
 

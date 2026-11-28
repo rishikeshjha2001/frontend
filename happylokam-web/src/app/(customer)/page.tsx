@@ -10,6 +10,7 @@ import {
   PRIMARY_CELEBRATION_TABS,
   DEFAULT_ALL_SUBCATEGORIES,
   OCCASION_HIERARCHIES,
+  getSubCategoryImage,
 } from "@/constants/celebrationHierarchy";
 
 const slides = [
@@ -301,20 +302,24 @@ export default function LandingPage() {
           </div>
 
           {/* Occasion Switcher Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-4 no-scrollbar justify-start lg:justify-center">
+          <div className="flex items-center gap-3 overflow-x-auto pb-4 no-scrollbar justify-start lg:justify-center">
             {PRIMARY_CELEBRATION_TABS.filter((t) => t.id !== 'ALL').slice(0, 8).map((celeb) => {
               const isActive = activeOccasionKey === celeb.id;
               return (
                 <button
                   key={celeb.id}
                   onClick={() => setActiveOccasionKey(celeb.id)}
-                  className={`flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm whitespace-nowrap transition-all duration-200 shrink-0 border ${
+                  className={`relative flex items-center gap-2.5 px-5 py-3 rounded-2xl font-bold text-sm whitespace-nowrap transition-all duration-200 shrink-0 border overflow-hidden ${
                     isActive
                       ? 'bg-rose-600 text-white border-rose-600 shadow-lg shadow-rose-600/30 scale-105'
                       : 'bg-white text-slate-700 border-gray-200 hover:border-rose-300 hover:bg-rose-50/50'
                   }`}
                 >
-                  <span className="text-lg">{celeb.icon}</span>
+                  <img
+                    src={celeb.image}
+                    alt={celeb.label}
+                    className="w-6 h-6 rounded-full object-cover shrink-0"
+                  />
                   <span>{celeb.label}</span>
                 </button>
               );
@@ -324,21 +329,18 @@ export default function LandingPage() {
           {/* Active Occasion Dynamic Preview & Subcategories */}
           {(() => {
             const hierarchy = OCCASION_HIERARCHIES[activeOccasionKey] || OCCASION_HIERARCHIES['WEDDING'];
+            const activeTab = PRIMARY_CELEBRATION_TABS.find(t => t.id === hierarchy.id);
             return (
               <div className="mt-8 bg-white rounded-3xl p-6 sm:p-8 border border-rose-100 shadow-xl shadow-rose-500/5">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-100">
                   <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-3xl shrink-0 shadow-inner">
-                      {hierarchy.icon}
-                    </div>
+                    <img
+                      src={activeTab?.image || 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80'}
+                      alt={hierarchy.title}
+                      className="w-16 h-16 rounded-2xl object-cover shrink-0 shadow-md border-2 border-rose-100"
+                    />
                     <div>
-                      <div className="flex items-center gap-2">
-                        <span className="px-3 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
-                          {hierarchy.badgeTag}
-                        </span>
-                        <span className="text-xs text-slate-400 font-semibold">• {hierarchy.subCategories.length} Verified Services</span>
-                      </div>
-                      <h3 className="text-2xl font-black text-slate-900 mt-1">{hierarchy.title}</h3>
+                      <h3 className="text-2xl font-black text-slate-900">{hierarchy.title}</h3>
                       <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{hierarchy.bannerSubtitle}</p>
                     </div>
                   </div>
@@ -358,21 +360,18 @@ export default function LandingPage() {
                     <Link
                       key={sub.id}
                       href={`/explore?celebration=${hierarchy.id}&subCategory=${sub.id}`}
-                      className="group p-4 rounded-2xl bg-slate-50 hover:bg-white border border-gray-100 hover:border-rose-200 hover:shadow-md transition-all flex flex-col justify-between"
+                      className="group p-3 rounded-2xl bg-slate-50 hover:bg-white border border-gray-100 hover:border-rose-200 hover:shadow-md transition-all flex items-center gap-3"
                     >
-                      <div className="flex items-start justify-between mb-2">
-                        <span className="text-2xl p-2 rounded-xl bg-white group-hover:scale-110 transition-transform shadow-xs">
-                          {sub.icon}
-                        </span>
-                        <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wide opacity-0 group-hover:opacity-100 transition-opacity">
-                          Explore →
-                        </span>
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-extrabold text-slate-900 group-hover:text-rose-600 transition-colors line-clamp-1">
+                      <img
+                        src={getSubCategoryImage(sub)}
+                        alt={sub.label}
+                        className="w-12 h-12 rounded-xl object-cover shrink-0 group-hover:scale-105 transition-transform"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-sm font-extrabold text-slate-900 group-hover:text-rose-600 transition-colors truncate">
                           {sub.label}
                         </h4>
-                        <p className="text-xs text-slate-400 mt-0.5 line-clamp-1">{sub.tagline || 'Verified Vendors'}</p>
+                        <p className="text-xs text-slate-400 mt-0.5 truncate">{sub.tagline || 'Verified Vendors'}</p>
                       </div>
                     </Link>
                   ))}
@@ -380,48 +379,6 @@ export default function LandingPage() {
               </div>
             );
           })()}
-        </div>
-      </section>
-
-      {/* 1B. ALL CELEBRATION SERVICES QUICK RIBBON */}
-      <section className="relative py-12 px-4 bg-white border-b border-gray-100">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs uppercase tracking-wider mb-2 border border-emerald-100">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Verified Service Categories</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 font-playfair">
-                Everything for Your Event
-              </h2>
-            </div>
-            <Link
-              href="/explore"
-              className="inline-flex items-center gap-1 text-sm font-bold text-rose-600 hover:text-rose-700 transition-colors"
-            >
-              <span>View full directory</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-            {DEFAULT_ALL_SUBCATEGORIES.filter((s) => s.id !== 'all-services').map((service) => (
-              <Link
-                key={service.id}
-                href={`/explore?subCategory=${service.id}`}
-                className="group p-4 rounded-2xl bg-slate-50/70 hover:bg-white border border-gray-100 hover:border-rose-200 hover:shadow-lg transition-all duration-200 flex flex-col items-center text-center"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-white group-hover:bg-rose-50 border border-gray-100 group-hover:border-rose-200 flex items-center justify-center text-2xl shadow-xs transition-colors mb-2.5">
-                  {service.icon}
-                </div>
-                <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-rose-600 transition-colors">
-                  {service.label}
-                </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">{service.tagline}</p>
-              </Link>
-            ))}
-          </div>
         </div>
       </section>
 

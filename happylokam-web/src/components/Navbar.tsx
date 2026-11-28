@@ -41,11 +41,8 @@ export default function Navbar() {
           <div className="flex items-center justify-between">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 bg-gradient-to-tr from-rose-500 to-orange-400 rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(244,63,94,0.4)] group-hover:shadow-[0_0_25px_rgba(244,63,94,0.6)] transition-all group-hover:scale-105">
-                <Sparkles className="w-5 h-5 text-white" />
-              </div>
-              <span className={`font-bold text-2xl tracking-tight transition-colors ${isScrolled ? 'text-gray-900' : 'text-gray-900 drop-shadow-sm'}`}>
-                happylokam<span className="text-rose-500">.</span>
+              <span className="font-extrabold text-2xl sm:text-3xl tracking-tight text-rose-600">
+                happylokam
               </span>
             </Link>
             

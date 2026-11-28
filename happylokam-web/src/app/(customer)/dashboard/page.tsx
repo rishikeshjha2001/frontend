@@ -25,20 +25,29 @@ export default function CustomerProfile() {
     if (user && activeTab === 'bookings') {
       const fetchBookings = async () => {
         try {
-          const [eventRes, serviceRes, secRes]: any = await Promise.all([
-            apiClient.get('/events/my/bookings').catch(() => null),
-            apiClient.get('/bookings/my').catch(() => null),
-            apiClient.get('/sections/bookings/my').catch(() => null),
-          ]);
+          // 1. Try unified user bookings endpoint
+          const userBookingsRes: any = await apiClient.get('/user/bookings').catch(() => null);
+          if (userBookingsRes?.success && userBookingsRes?.data) {
+            if (Array.isArray(userBookingsRes.data.eventBookings)) setEventBookings(userBookingsRes.data.eventBookings);
+            if (Array.isArray(userBookingsRes.data.vendorBookings)) setServiceBookings(userBookingsRes.data.vendorBookings);
+            if (Array.isArray(userBookingsRes.data.sectionBookings)) setSectionBookings(userBookingsRes.data.sectionBookings);
+          } else {
+            // 2. Fallback to individual endpoints
+            const [eventRes, serviceRes, secRes]: any = await Promise.all([
+              apiClient.get('/events/my/bookings').catch(() => null),
+              apiClient.get('/bookings/my').catch(() => null),
+              apiClient.get('/sections/bookings/my').catch(() => null),
+            ]);
 
-          if (eventRes?.success && eventRes?.data) {
-            setEventBookings(eventRes.data);
-          }
-          if (serviceRes?.success && serviceRes?.data) {
-            setServiceBookings(serviceRes.data);
-          }
-          if (secRes?.success && Array.isArray(secRes?.data)) {
-            setSectionBookings(secRes.data);
+            if (eventRes?.success && eventRes?.data) {
+              setEventBookings(eventRes.data);
+            }
+            if (serviceRes?.success && serviceRes?.data) {
+              setServiceBookings(serviceRes.data);
+            }
+            if (secRes?.success && Array.isArray(secRes?.data)) {
+              setSectionBookings(secRes.data);
+            }
           }
         } catch (e: any) {
           console.error("Bookings API Error:", e);
@@ -122,8 +131,21 @@ export default function CustomerProfile() {
 
                 {loadingBookings ? (
                   <div className="flex justify-center py-10"><div className="animate-spin w-8 h-8 border-4 border-rose-500 border-t-transparent rounded-full" /></div>
-                ) : eventBookings.length > 0 || serviceBookings.length > 0 ? (
+                ) : eventBookings.length > 0 || serviceBookings.length > 0 || sectionBookings.length > 0 ? (
                   <div className="space-y-4">
+                    {sectionBookings.map((b) => (
+                      <div key={b.id} className="border border-gray-100 p-6 rounded-2xl flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-50/50">
+                        <div>
+                          <p className="text-xs text-purple-600 font-bold mb-1 uppercase tracking-wider">CELEBRATION PASS</p>
+                          <h3 className="text-xl font-bold text-slate-900">{b.item?.title || 'Celebration Service'}</h3>
+                          <p className="text-slate-500 font-medium">Pass: {b.ticketCode || b.id} | Total Paid: ₹{b.totalPrice || b.item?.price || 0}</p>
+                          <p className="text-slate-500 font-medium text-sm">Date: {b.bookingDate ? new Date(b.bookingDate).toLocaleDateString() : 'N/A'}</p>
+                        </div>
+                        <span className={`px-4 py-1.5 rounded-xl font-bold text-sm ${b.status === 'CONFIRMED' ? 'bg-green-100 text-green-700' : b.status === 'PENDING' ? 'bg-yellow-100 text-yellow-700' : 'bg-purple-100 text-purple-700'}`}>
+                          {b.status || 'CONFIRMED'}
+                        </span>
+                      </div>
+                    ))}
                     {eventBookings.map((b) => (
                       <div key={b.id} className="border border-gray-100 p-6 rounded-2xl flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-50/50">
                         <div>

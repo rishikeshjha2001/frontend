@@ -33,7 +33,8 @@ export default function OrdersPage() {
       const res = await authFetch('/api/v1/admin/orders');
       if (res.ok) {
         const data = await res.json();
-        setOrders(data.orders || data);
+        const list = Array.isArray(data.orders) ? data.orders : Array.isArray(data.data) ? data.data : Array.isArray(data) ? data : [];
+        setOrders(list);
       } else {
         toast.error('Failed to fetch orders');
       }
