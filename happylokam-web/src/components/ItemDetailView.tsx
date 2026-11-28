@@ -359,8 +359,8 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
           guestCount: guestCount || 1,
           bookingOption: isVenueListing ? (isVenueFullOnly ? 'FULL_VENUE' : 'PER_PLATE') : (selectedPackage ? 'PACKAGE' : undefined),
           platesCount: isVenueFullOnly ? 0 : (hasPerPlate ? (totalPlatesSelected > 0 ? totalPlatesSelected : guestCount) : 0),
-          vegPlatesCount: (!isVenueFullOnly && hasPerPlate && hasConfiguredVeg) ? vegPlatesCount : 0,
-          nonVegPlatesCount: (!isVenueFullOnly && hasPerPlate && hasConfiguredNonVeg) ? nonVegPlatesCount : 0,
+          vegPlatesCount: (!isVenueFullOnly && hasPerPlate && hasConfiguredVeg) ? effectiveVegPlates : 0,
+          nonVegPlatesCount: (!isVenueFullOnly && hasPerPlate && hasConfiguredNonVeg) ? effectiveNonVegPlates : 0,
           bookingDays: bookingDays || 1,
           paymentMode: effectiveMode,
           userName: userName.trim(),
@@ -637,16 +637,29 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
 
   // Subtotal calculation
   const hallSubtotal = effectiveHallRate * bookingDays;
-  const totalPlatesSelected = (hasConfiguredVeg ? vegPlatesCount : 0) + (hasConfiguredNonVeg ? nonVegPlatesCount : 0);
-  const platesSubtotal = hasPerPlate
+  const effectiveVegPlates = !customPlatesEnabled
+    ? (hasConfiguredVeg && hasConfiguredNonVeg
+        ? Math.round(guestCount * 0.6)
+        : (hasConfiguredVeg ? guestCount : 0))
+    : vegPlatesCount;
+
+  const effectiveNonVegPlates = !customPlatesEnabled
+    ? (hasConfiguredVeg && hasConfiguredNonVeg
+        ? (guestCount - Math.round(guestCount * 0.6))
+        : (hasConfiguredNonVeg ? guestCount : 0))
+    : nonVegPlatesCount;
+
+  const totalPlatesSelected = (hasConfiguredVeg ? effectiveVegPlates : 0) + (hasConfiguredNonVeg ? effectiveNonVegPlates : 0);
+  const platesPerDaySubtotal = hasPerPlate
     ? ((hasConfiguredVeg || hasConfiguredNonVeg)
-        ? (vegPlateRate * (hasConfiguredVeg ? vegPlatesCount : 0)) + (nonVegPlateRate * (hasConfiguredNonVeg ? nonVegPlatesCount : 0))
+        ? (vegPlateRate * (hasConfiguredVeg ? effectiveVegPlates : 0)) + (nonVegPlateRate * (hasConfiguredNonVeg ? effectiveNonVegPlates : 0))
         : plateRate * guestCount)
     : 0;
-  const guestSubtotal = hasPerGuest ? guestRate * guestCount : 0;
+  const platesSubtotal = platesPerDaySubtotal * bookingDays;
+  const guestSubtotal = hasPerGuest ? guestRate * guestCount * bookingDays : 0;
 
   const calculatedBase = selectedPackage
-    ? Number(selectedPackage.price) + addOnsSubtotal
+    ? (Number(selectedPackage.price) * bookingDays) + addOnsSubtotal
     : (isTicket
       ? item.price * quantity
       : (hasPerPlate || hasPerGuest || hasBaseHall
@@ -670,6 +683,47 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
   const grandTotal = Math.round((calculatedBase + fullGatewayFee) * 100) / 100;
   const advanceTokenAmount = Math.round((tokenBeforeGateway + (isEligibleForToken ? Math.round(tokenBeforeGateway * 0.0236 * 100) / 100 : fullGatewayFee)) * 100) / 100;
   const payableNow = Math.round((payableBeforeGateway + razorpayTotalFee) * 100) / 100;
+
+  const handleUpdateGuestCount = (newCount: number) => {
+    const bounded = Math.max(minGuestsAllowed, Math.min(maxGuestsAllowed, newCount));
+    setGuestCount(bounded);
+    setPlatesCount(bounded);
+    if (!customPlatesEnabled) {
+      if (hasConfiguredVeg && hasConfiguredNonVeg) {
+        const v = Math.round(bounded * 0.6);
+        setVegPlatesCount(v);
+        setNonVegPlatesCount(bounded - v);
+      } else if (hasConfiguredVeg) {
+        setVegPlatesCount(bounded);
+        setNonVegPlatesCount(0);
+      } else if (hasConfiguredNonVeg) {
+        setVegPlatesCount(0);
+        setNonVegPlatesCount(bounded);
+      }
+    }
+  };
+
+  const handleUpdateVegPlates = (val: number) => {
+    const v = Math.max(0, val);
+    setVegPlatesCount(v);
+    setCustomPlatesEnabled(true);
+    const combined = v + effectiveNonVegPlates;
+    if (combined > 0) {
+      setGuestCount(combined);
+      setPlatesCount(combined);
+    }
+  };
+
+  const handleUpdateNonVegPlates = (val: number) => {
+    const nv = Math.max(0, val);
+    setNonVegPlatesCount(nv);
+    setCustomPlatesEnabled(true);
+    const combined = effectiveVegPlates + nv;
+    if (combined > 0) {
+      setGuestCount(combined);
+      setPlatesCount(combined);
+    }
+  };
 
   const capacityNum = item.capacity || item.totalSlots || 100;
   const remainingSlots = Math.max(0, capacityNum - item.bookedSlots);
@@ -1295,7 +1349,7 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
                         <button
                           key={cnt}
                           type="button"
-                          onClick={() => setGuestCount(cnt)}
+                          onClick={() => handleUpdateGuestCount(cnt)}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-bold font-mono transition border ${
                             guestCount === cnt
                               ? 'bg-rose-600 border-rose-500 text-white'
@@ -1314,13 +1368,13 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
                         max={Math.min(maxGuestsAllowed, 1000)}
                         step={5}
                         value={guestCount}
-                        onChange={(e) => setGuestCount(parseInt(e.target.value, 10) || 1)}
+                        onChange={(e) => handleUpdateGuestCount(parseInt(e.target.value, 10) || 1)}
                         className="w-full mr-4 accent-rose-500 cursor-pointer"
                       />
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setGuestCount((g) => Math.max(minGuestsAllowed, g - 10))}
+                          onClick={() => handleUpdateGuestCount(Math.max(minGuestsAllowed, guestCount - 10))}
                           className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-xs"
                         >
                           -
@@ -1332,13 +1386,13 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
                           value={guestCount}
                           onChange={(e) => {
                             const val = parseInt(e.target.value, 10);
-                            if (!isNaN(val)) setGuestCount(Math.min(maxGuestsAllowed, Math.max(minGuestsAllowed, val)));
+                            if (!isNaN(val)) handleUpdateGuestCount(Math.min(maxGuestsAllowed, Math.max(minGuestsAllowed, val)));
                           }}
                           className="w-14 text-center bg-black/40 border border-white/10 rounded-lg py-1 text-xs font-mono font-bold text-white focus:outline-none focus:border-rose-500"
                         />
                         <button
                           type="button"
-                          onClick={() => setGuestCount((g) => Math.min(maxGuestsAllowed, g + 10))}
+                          onClick={() => handleUpdateGuestCount(Math.min(maxGuestsAllowed, guestCount + 10))}
                           className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-xs"
                         >
                           +
@@ -1505,13 +1559,13 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
                                 <span>Pure Veg (₹{vegPlateRate}/plate)</span>
                               </div>
                               <div className="text-[10px] text-slate-300 mt-0.5 font-mono">
-                                ₹{(vegPlateRate * vegPlatesCount).toLocaleString('en-IN')}
+                                ₹{(vegPlateRate * effectiveVegPlates).toLocaleString('en-IN')}
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
-                                onClick={() => setVegPlatesCount((c) => Math.max(0, c - 25))}
+                                onClick={() => handleUpdateVegPlates(effectiveVegPlates - 25)}
                                 className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-xs"
                               >
                                 -
@@ -1519,13 +1573,13 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
                               <input
                                 type="number"
                                 min={0}
-                                value={vegPlatesCount}
-                                onChange={(e) => setVegPlatesCount(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                                value={effectiveVegPlates}
+                                onChange={(e) => handleUpdateVegPlates(Math.max(0, parseInt(e.target.value, 10) || 0))}
                                 className="w-14 text-center bg-black/50 border border-white/15 rounded-lg py-1 text-xs font-mono font-bold text-white"
                               />
                               <button
                                 type="button"
-                                onClick={() => setVegPlatesCount((c) => c + 25)}
+                                onClick={() => handleUpdateVegPlates(effectiveVegPlates + 25)}
                                 className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-xs"
                               >
                                 +
@@ -1542,13 +1596,13 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
                                 <span>Non-Veg (₹{nonVegPlateRate}/plate)</span>
                               </div>
                               <div className="text-[10px] text-slate-300 mt-0.5 font-mono">
-                                ₹{(nonVegPlateRate * nonVegPlatesCount).toLocaleString('en-IN')}
+                                ₹{(nonVegPlateRate * effectiveNonVegPlates).toLocaleString('en-IN')}
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
-                                onClick={() => setNonVegPlatesCount((c) => Math.max(0, c - 25))}
+                                onClick={() => handleUpdateNonVegPlates(effectiveNonVegPlates - 25)}
                                 className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-xs"
                               >
                                 -
@@ -1556,13 +1610,13 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
                               <input
                                 type="number"
                                 min={0}
-                                value={nonVegPlatesCount}
-                                onChange={(e) => setNonVegPlatesCount(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                                value={effectiveNonVegPlates}
+                                onChange={(e) => handleUpdateNonVegPlates(Math.max(0, parseInt(e.target.value, 10) || 0))}
                                 className="w-14 text-center bg-black/50 border border-white/15 rounded-lg py-1 text-xs font-mono font-bold text-white"
                               />
                               <button
                                 type="button"
-                                onClick={() => setNonVegPlatesCount((c) => c + 25)}
+                                onClick={() => handleUpdateNonVegPlates(effectiveNonVegPlates + 25)}
                                 className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-xs"
                               >
                                 +
@@ -1628,8 +1682,8 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
 
                 {selectedPackage ? (
                   <div className="flex justify-between">
-                    <span className="font-bold text-rose-300">🎁 Curated Package: {selectedPackage.name}{selectedPackage.guests ? ` (up to ${selectedPackage.guests} guests)` : ''}</span>
-                    <span className="font-mono text-white">₹{Number(selectedPackage.price).toLocaleString('en-IN')}</span>
+                    <span className="font-bold text-rose-300">🎁 Curated Package: {selectedPackage.name}{selectedPackage.guests ? ` (up to ${selectedPackage.guests} guests)` : ''}{bookingDays > 1 ? ` × ${bookingDays} Days` : ''}</span>
+                    <span className="font-mono text-white">₹{(Number(selectedPackage.price) * bookingDays).toLocaleString('en-IN')}</span>
                   </div>
                 ) : (
                   <>
@@ -1647,30 +1701,30 @@ export default function ItemDetailView({ overrideId }: { overrideId?: string }) 
 
                     {hasPerPlate && (hasConfiguredVeg || hasConfiguredNonVeg) && (
                       <>
-                        {hasConfiguredVeg && vegPlatesCount > 0 && (
+                        {hasConfiguredVeg && effectiveVegPlates > 0 && (
                           <div className="flex justify-between text-emerald-300">
-                            <span>Pure Veg ({vegPlatesCount} × ₹{vegPlateRate})</span>
-                            <span className="font-mono text-white">₹{(vegPlateRate * vegPlatesCount).toLocaleString('en-IN')}</span>
+                            <span>Pure Veg ({effectiveVegPlates} × ₹{vegPlateRate}{bookingDays > 1 ? ` × ${bookingDays} Days` : ''})</span>
+                            <span className="font-mono text-white">₹{(vegPlateRate * effectiveVegPlates * bookingDays).toLocaleString('en-IN')}</span>
                           </div>
                         )}
-                        {hasConfiguredNonVeg && nonVegPlatesCount > 0 && (
+                        {hasConfiguredNonVeg && effectiveNonVegPlates > 0 && (
                           <div className="flex justify-between text-rose-300">
-                            <span>Non-Veg ({nonVegPlatesCount} × ₹{nonVegPlateRate})</span>
-                            <span className="font-mono text-white">₹{(nonVegPlateRate * nonVegPlatesCount).toLocaleString('en-IN')}</span>
+                            <span>Non-Veg ({effectiveNonVegPlates} × ₹{nonVegPlateRate}{bookingDays > 1 ? ` × ${bookingDays} Days` : ''})</span>
+                            <span className="font-mono text-white">₹{(nonVegPlateRate * effectiveNonVegPlates * bookingDays).toLocaleString('en-IN')}</span>
                           </div>
                         )}
                       </>
                     )}
                     {hasPerPlate && !hasConfiguredVeg && !hasConfiguredNonVeg && (
                       <div className="flex justify-between">
-                        <span>Catering ({guestCount} × ₹{plateRate})</span>
+                        <span>Catering ({guestCount} × ₹{plateRate}{bookingDays > 1 ? ` × ${bookingDays} Days` : ''})</span>
                         <span className="font-mono text-white">₹{platesSubtotal.toLocaleString('en-IN')}</span>
                       </div>
                     )}
 
                     {hasPerGuest && (
                       <div className="flex justify-between">
-                        <span>Guest Attendance ({guestCount} × ₹{guestRate})</span>
+                        <span>Guest Attendance ({guestCount} × ₹{guestRate}{bookingDays > 1 ? ` × ${bookingDays} Days` : ''})</span>
                         <span className="font-mono text-white">₹{guestSubtotal.toLocaleString('en-IN')}</span>
                       </div>
                     )}
