@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Tag, Layers, Sparkles, Plus, X, Check } from 'lucide-react';
+import { apiClient } from '@/lib/api-client';
 import {
   PARTNER_CATEGORIES,
   getSubCategoriesForCategory,
@@ -30,6 +31,34 @@ export function PartnerClassificationSection({
   allowCategorySwitch = true,
 }: PartnerClassificationSectionProps) {
   const [customTagInput, setCustomTagInput] = useState('');
+  const [dynamicCategories, setDynamicCategories] = useState<any[]>([]);
+
+  useEffect(() => {
+    apiClient
+      .get('/categories')
+      .then((res: any) => {
+        if (Array.isArray(res) && res.length > 0) {
+          const mapped = res.map((c) => ({
+            id: c.name?.toUpperCase().replace(/\s+/g, '_') || c.id,
+            label: c.name,
+            icon: c.tag || '✨',
+            hint: c.description || 'Verified Service',
+          }));
+          setDynamicCategories(mapped);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const mergedCategories = useMemo(() => {
+    const list = [...PARTNER_CATEGORIES];
+    dynamicCategories.forEach((dc) => {
+      if (!list.some((c) => c.id === dc.id || c.label.toLowerCase() === dc.label.toLowerCase())) {
+        list.push(dc);
+      }
+    });
+    return list;
+  }, [dynamicCategories]);
 
   const subCategories = getSubCategoriesForCategory(category);
   const suggestedTags = getSuggestedTagsForCategory(category);
@@ -80,7 +109,7 @@ export function PartnerClassificationSection({
             Choose what kind of celebration service this listing belongs to so customers find it under the exact tab.
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-            {PARTNER_CATEGORIES.map((c) => {
+            {mergedCategories.map((c) => {
               const active = category.toUpperCase() === c.id;
               return (
                 <button
