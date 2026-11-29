@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Search, MapPin, Calendar, Star, Filter, SlidersHorizontal, ChevronDown, Check, X, Sparkles, Shield, ShieldCheck } from 'lucide-react';
+import { Search, MapPin, Calendar, Star, Filter, SlidersHorizontal, ChevronDown, Check, X, Sparkles, Shield, ShieldCheck, Bot, Sparkle } from 'lucide-react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '@/lib/api-client';
+import SarahAiChatModal from '@/components/SarahAiChatModal';
 import {
   detectOccasion,
   OCCASION_HIERARCHIES,
@@ -113,6 +114,42 @@ function ExplorePageInner({
   const [isFilterOpen, setIsFilterOpen] = useState(true);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [sortBy, setSortBy] = useState('Relevance');
+  const [isSarahModalOpen, setIsSarahModalOpen] = useState(false);
+  const [nlpEntities, setNlpEntities] = useState<any | null>(null);
+  const [isNlpSearching, setIsNlpSearching] = useState(false);
+
+  const executeNlpSearch = async (textToSearch: string) => {
+    const raw = textToSearch.trim();
+    if (!raw || raw.split(/\s+/).length < 2) return;
+    setIsNlpSearching(true);
+    try {
+      const res: any = await apiClient.post('/ai/nlp-search', { query: raw });
+      if (res && res.success && res.entities) {
+        setNlpEntities(res.entities);
+        if (res.entities.city && !location) {
+          setLocation(res.entities.city);
+        }
+        if (res.entities.maxBudget && res.entities.maxBudget > 0) {
+          setPriceRange(Math.min(res.entities.maxBudget, 500000));
+        }
+        if (res.entities.foodPreference === 'VEG') {
+          setFoodFilter('veg');
+        } else if (res.entities.foodPreference === 'NON_VEG') {
+          setFoodFilter('non-veg');
+        }
+        if (res.entities.category) {
+          const matchedTab = resolveWebCelebrationTab(res.entities.category);
+          if (matchedTab !== 'ALL') {
+            setCategory(matchedTab);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[Explore] NLP search error:', err);
+    } finally {
+      setIsNlpSearching(false);
+    }
+  };
 
   const resetAllFilters = () => {
     setQuery('');
@@ -490,11 +527,25 @@ function ExplorePageInner({
             <Search className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 mr-2 shrink-0" />
             <input
               type="text"
-              placeholder="Search Weddings, Venues, Catering..."
+              placeholder="Search or ask in natural language (e.g. 300-guest AC banquet under 2.5L)..."
               value={query}
               onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  executeNlpSearch(query);
+                }
+              }}
               className="w-full bg-transparent outline-none text-slate-800 text-xs sm:text-sm font-medium placeholder:text-slate-500"
             />
+            {query.trim().length > 3 && (
+              <button
+                onClick={() => executeNlpSearch(query)}
+                disabled={isNlpSearching}
+                className="ml-2 px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-full text-[11px] font-bold shrink-0 transition-all shadow-xs"
+              >
+                {isNlpSearching ? 'Analyzing...' : 'AI Search'}
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-2 md:flex-1">
             <div className="flex-1 flex items-center bg-slate-100 rounded-full px-3.5 sm:px-4 py-2 border border-transparent focus-within:border-rose-300 focus-within:bg-white transition-all shadow-inner min-w-0">
@@ -507,6 +558,17 @@ function ExplorePageInner({
                 className="w-full bg-transparent outline-none text-slate-800 text-xs sm:text-sm font-medium placeholder:text-slate-500"
               />
             </div>
+
+            {/* Sarah AI Trigger Pill */}
+            <button
+              onClick={() => setIsSarahModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full font-bold text-xs sm:text-sm bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white transition-all shadow-sm shrink-0"
+              title="Chat with Sarah AI Concierge"
+            >
+              <span className="w-4 h-4 rounded-full bg-white/20 flex items-center justify-center text-[10px] font-black">S</span>
+              <span className="hidden sm:inline">Sarah AI</span>
+            </button>
+
             <button
               onClick={() => {
                 if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -745,6 +807,75 @@ function ExplorePageInner({
 
         {/* Right Side - Results Grid */}
         <div className="flex-1">
+          {/* AI Extracted Blueprint Banner if NLP Search was run */}
+          {nlpEntities && (
+            <div className="mb-6 bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 border border-rose-200 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="space-y-1.5 flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center text-[10px] font-black">S</span>
+                  <span className="text-xs font-black uppercase tracking-wider text-rose-900">Sarah AI Blueprint</span>
+                  <span className="text-[10px] bg-rose-200/80 text-rose-800 font-bold px-2 py-0.5 rounded-full">Natural Language Matched</span>
+                </div>
+                <p className="text-xs text-slate-700 font-medium line-clamp-2">
+                  {nlpEntities.summary}
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {nlpEntities.celebrationType && (
+                    <span className="px-2 py-0.5 bg-white text-rose-800 font-bold text-[10px] rounded-md border border-rose-200">
+                      🎉 {nlpEntities.celebrationType.replace(/_/g, ' ')}
+                    </span>
+                  )}
+                  {nlpEntities.category && (
+                    <span className="px-2 py-0.5 bg-white text-slate-700 font-bold text-[10px] rounded-md border border-slate-200">
+                      🏷️ {nlpEntities.category}
+                    </span>
+                  )}
+                  {nlpEntities.subCategory && (
+                    <span className="px-2 py-0.5 bg-white text-slate-700 font-bold text-[10px] rounded-md border border-slate-200">
+                      📍 {nlpEntities.subCategory}
+                    </span>
+                  )}
+                  {nlpEntities.city && (
+                    <span className="px-2 py-0.5 bg-white text-slate-700 font-bold text-[10px] rounded-md border border-slate-200">
+                      🏙️ {nlpEntities.city}
+                    </span>
+                  )}
+                  {nlpEntities.maxBudget && (
+                    <span className="px-2 py-0.5 bg-white text-emerald-700 font-bold text-[10px] rounded-md border border-emerald-200">
+                      💰 ≤ ₹{nlpEntities.maxBudget.toLocaleString('en-IN')}
+                    </span>
+                  )}
+                  {nlpEntities.guestCount && (
+                    <span className="px-2 py-0.5 bg-white text-slate-700 font-bold text-[10px] rounded-md border border-slate-200">
+                      👥 {nlpEntities.guestCount} Guests
+                    </span>
+                  )}
+                  {nlpEntities.foodPreference && (
+                    <span className="px-2 py-0.5 bg-white text-emerald-800 font-bold text-[10px] rounded-md border border-emerald-200">
+                      🥗 {nlpEntities.foodPreference}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+                <button
+                  onClick={() => setIsSarahModalOpen(true)}
+                  className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+                >
+                  <span>Chat with Sarah</span>
+                </button>
+                <button
+                  onClick={() => setNlpEntities(null)}
+                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-white transition-colors"
+                  title="Dismiss blueprint"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-black text-slate-900">
               {filteredListings.length + filteredEvents.length} Results Found
@@ -989,6 +1120,12 @@ function ExplorePageInner({
           )}
         </div>
       </div>
+
+      <SarahAiChatModal
+        isOpen={isSarahModalOpen}
+        onClose={() => setIsSarahModalOpen(false)}
+        initialQuery={query}
+      />
     </div>
   );
 }
