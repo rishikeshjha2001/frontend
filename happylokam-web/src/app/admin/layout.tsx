@@ -39,7 +39,8 @@ import {
   Lock,
   Shield,
   Loader2,
-  KeyRound
+  KeyRound,
+  FolderPlus
 } from 'lucide-react';
 
 interface NavGroup {
@@ -84,6 +85,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     groupTitle: 'CMS & Growth',
     items: [
+      { name: 'Categories & Subcategories', href: '/admin/categories', icon: FolderPlus, badge: '3-Tier', badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
       { name: 'Custom Sections & Items', href: '/admin/sections', icon: Sparkles, badge: 'Active', badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
       { name: 'Hero Banners CMS', href: '/admin/hero', icon: Layers },
       { name: 'Broadcast Alerts', href: '/admin/notifications/broadcast', icon: Bell },
